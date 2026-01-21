@@ -21,6 +21,10 @@ spring:
         dialect: org.hibernate.dialect.MySQL8Dialect
         format_sql: true
 
+  # Flyway 설정 (비활성화)
+  flyway:
+    enabled: false
+
 # JWT 설정 (로컬용 - 보안 낮음)
 jwt:
   secret: ${JWT_SECRET:local-development-jwt-secret-key-for-testing-only-not-for-production-must-be-at-least-512-bits}
