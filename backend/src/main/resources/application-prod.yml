@@ -27,7 +27,7 @@ spring:
     
   jpa:
     hibernate:
-      ddl-auto: validate  # 프로덕션에서는 validate만 사용
+      ddl-auto: update  # Flyway 비활성화 시 update로 변경
     show-sql: false       # 프로덕션에서는 SQL 로그 비활성화
     properties:
       hibernate:
@@ -38,16 +38,28 @@ spring:
         order_inserts: true
         order_updates: true
 
+  # Flyway 설정 (프로덕션)
+  flyway:
+    enabled: false  # 일시적으로 비활성화
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+    clean-disabled: true  # 프로덕션에서는 clean 비활성화 (안전장치)
+
 # JWT 설정 (보안 강화)
 jwt:
-  secret: ${JWT_SECRET}  # 반드시 환경변수로 설정 (최소 32자)
+  secret: ${JWT_SECRET}  # 반드시 환경변수로 설정 (최소 512비트)
+  access-token-validity: 3600000  # 1시간 (밀리초)
+  refresh-token-validity: 604800000  # 7일 (밀리초)
 
 # 로깅 설정 (프로덕션용)
 logging:
   level:
     com.nallijaku.backend: INFO
     org.springframework.security: WARN
-    org.hibernatL: WARN
+    org.hibernate: WARN
     org.springframework.web: WARN
     root: INFO
   # 로그 파일 설정

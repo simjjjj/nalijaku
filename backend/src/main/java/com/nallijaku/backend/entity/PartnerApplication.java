@@ -25,7 +25,7 @@ public class PartnerApplication {
     private String applicantName; // contactPerson (이름)
     
     @NotBlank(message = "연락처는 필수입니다")
-    @Pattern(regexp = "^[0-9]{10,11}$", message = "연락처는 10-11자리 숫자만 입력 가능합니다")
+    @Pattern(regexp = "^[0-9-]{10,13}$", message = "연락처는 10-13자리 숫자 또는 하이픈을 포함할 수 있습니다")
     @Column(nullable = false, length = 15)
     private String phoneNumber; // phone
     

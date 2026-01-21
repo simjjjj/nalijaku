@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/education-inquiries")
+@RequestMapping({"/education-inquiries", "/education-applications"})
 @CrossOrigin(origins = {"http://localhost:3000", "https://nallijaku.com", "https://www.nallijaku.com"})
 public class EducationInquiryController {
 
@@ -27,61 +27,23 @@ public class EducationInquiryController {
      * POST /api/education-inquiries
      */
     @PostMapping
-    public ResponseEntity<Map<String, Object>> submitInquiry(@Valid @RequestBody EducationInquiry inquiry) {
+    public ResponseEntity<Map<String, Object>> submitInquiry(@RequestBody Map<String, Object> requestData) {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            // 필수 검증
-            if (inquiry.getOrganizationName() == null || inquiry.getOrganizationName().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "기관명은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (inquiry.getContactPerson() == null || inquiry.getContactPerson().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "담당자명은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (inquiry.getPhoneNumber() == null || inquiry.getPhoneNumber().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "연락처는 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (inquiry.getEmail() == null || inquiry.getEmail().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "이메일은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (inquiry.getPrivacyAgreed() == null || !inquiry.getPrivacyAgreed()) {
-                response.put("success", false);
-                response.put("message", "개인정보 수집 및 이용 동의는 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-
-            // 중복 검사 (같은 연락처로 최근 문의가 있는지 확인)
-            EducationInquiry existingInquiry = educationInquiryService.getInquiryByPhoneNumber(inquiry.getPhoneNumber());
-            if (existingInquiry != null) {
-                // 같은 연락처로 이미 문의가 있다면 경고 (하지만 처리는 진행)
-                response.put("warning", "이미 같은 연락처로 문의가 접수되어 있습니다.");
-            }
-
-            // 문의 저장
-            EducationInquiry savedInquiry = educationInquiryService.saveInquiry(inquiry);
+            // 프론트엔드 데이터를 엔티티로 변환하여 저장
+            EducationInquiry savedInquiry = educationInquiryService.saveInquiryFromMap(requestData);
             
             response.put("success", true);
-            response.put("message", "교육 도입 문의가 성공적으로 접수되었습니다. 빠른 시일 내에 연락드리겠습니다.");
-            response.put("inquiryId", savedInquiry.getId());
-            response.put("data", savedInquiry);
+            response.put("message", "교육 도입 신청이 성공적으로 접수되었습니다.");
+            response.put("applicationId", savedInquiry.getId()); // 프론트엔드에서 기대하는 필드명
+            response.put("inquiryId", savedInquiry.getId()); // 기존 호환성 유지
             
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {
             response.put("success", false);
-            response.put("message", "문의 접수 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("error", "문의 접수 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
@@ -158,8 +120,10 @@ public class EducationInquiryController {
     /**
      * 문의 상태 업데이트 (관리자용)
      * PUT /api/education-inquiries/{id}/status
+     * PATCH /api/education-inquiries/{id}/status (프론트엔드 호환)
      */
     @PutMapping("/{id}/status")
+    @PatchMapping("/{id}/status")
     public ResponseEntity<Map<String, Object>> updateInquiryStatus(
             @PathVariable Long id, 
             @RequestParam String status,
@@ -272,6 +236,35 @@ public class EducationInquiryController {
         } catch (Exception e) {
             response.put("success", false);
             response.put("message", "대기중인 문의 수 조회 중 오류가 발생했습니다: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    /**
+     * 교육 도입 신청 삭제 (관리자용)
+     * DELETE /api/education-inquiries/{id}
+     * 
+     * TODO: Spring Security 활성화 시 @PreAuthorize("hasRole('ADMIN')") 추가 필요
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, Object>> deleteInquiry(@PathVariable Long id) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            educationInquiryService.deleteInquiry(id);
+            
+            response.put("success", true);
+            response.put("message", "교육 도입 신청이 삭제되었습니다");
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (RuntimeException e) {
+            response.put("success", false);
+            response.put("message", "해당 신청을 찾을 수 없습니다");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "신청 삭제 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }

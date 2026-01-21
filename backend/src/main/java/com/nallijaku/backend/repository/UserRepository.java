@@ -49,6 +49,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     
     // 특정 역할과 소속으로 사용자 찾기
     List<User> findByRoleAndOrganization(Role role, String organization);
+    
+    // 특정 사용자명 제외하고 모든 사용자 삭제 (관리자 제외 삭제용)
+    int deleteByUsernameNot(String username);
 }
 
 

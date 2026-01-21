@@ -29,80 +29,22 @@ public class PartnerApplicationController {
      * POST /api/partner-applications
      */
     @PostMapping
-    public ResponseEntity<Map<String, Object>> submitApplication(@Valid @RequestBody PartnerApplication application) {
+    public ResponseEntity<Map<String, Object>> submitApplication(@RequestBody Map<String, Object> requestData) {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            // 필수 검증
-            if (application.getApplicantName() == null || application.getApplicantName().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "성함은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (application.getPhoneNumber() == null || application.getPhoneNumber().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "연락처는 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (application.getEmail() == null || application.getEmail().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "이메일은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (application.getLocation() == null || application.getLocation().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "활동지역은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (application.getExperience() == null || application.getExperience().trim().isEmpty()) {
-                response.put("success", false);
-                response.put("message", "경력 사항은 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-            
-            if (application.getPrivacyAgreed() == null || !application.getPrivacyAgreed()) {
-                response.put("success", false);
-                response.put("message", "개인정보 처리방침 동의는 필수입니다.");
-                return ResponseEntity.badRequest().body(response);
-            }
-
-            // 자격증 하나 이상 체크 검증
-            boolean hasCertification = (application.getPracticalCert() != null && application.getPracticalCert()) ||
-                                     (application.getClass1Cert() != null && application.getClass1Cert()) ||
-                                     (application.getClass2Cert() != null && application.getClass2Cert()) ||
-                                     (application.getClass3Cert() != null && application.getClass3Cert()) ||
-                                     (application.getInstructorCert() != null && application.getInstructorCert()) ||
-                                     (application.getOtherCert() != null && application.getOtherCert());
-            
-            if (!hasCertification) {
-                response.put("success", false);
-                response.put("message", "드론 자격증을 하나 이상 선택해주세요.");
-                return ResponseEntity.badRequest().body(response);
-            }
-
-            // 중복 검사 (같은 이메일로 최근 지원이 있는지 확인)
-            PartnerApplication existingApplication = partnerApplicationService.getApplicationByEmail(application.getEmail());
-            if (existingApplication != null) {
-                response.put("warning", "이미 같은 이메일로 지원서가 접수되어 있습니다.");
-            }
-
-            // 지원서 저장
-            PartnerApplication savedApplication = partnerApplicationService.saveApplication(application);
+            // 프론트엔드 데이터를 엔티티로 변환하여 저장
+            PartnerApplication savedApplication = partnerApplicationService.saveApplicationFromMap(requestData);
             
             response.put("success", true);
-            response.put("message", "파트너 지원서가 성공적으로 접수되었습니다. 빠른 시일 내에 연락드리겠습니다.");
-            response.put("applicationId", savedApplication.getId());
-            response.put("data", savedApplication);
+            response.put("message", "파트너 모집 신청이 성공적으로 접수되었습니다.");
+            response.put("applicationId", savedApplication.getId()); // 프론트엔드에서 기대하는 필드명
             
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {
             response.put("success", false);
-            response.put("message", "지원서 접수 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("error", "지원서 접수 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
@@ -354,6 +296,35 @@ public class PartnerApplicationController {
         } catch (Exception e) {
             response.put("success", false);
             response.put("message", "면접 예정자 조회 중 오류가 발생했습니다: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    /**
+     * 파트너 모집 신청 삭제 (관리자용)
+     * DELETE /api/partner-applications/{id}
+     * 
+     * TODO: Spring Security 활성화 시 @PreAuthorize("hasRole('ADMIN')") 추가 필요
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, Object>> deleteApplication(@PathVariable Long id) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            partnerApplicationService.deleteApplication(id);
+            
+            response.put("success", true);
+            response.put("message", "파트너 모집 신청이 삭제되었습니다");
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (RuntimeException e) {
+            response.put("success", false);
+            response.put("message", "해당 신청을 찾을 수 없습니다");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "신청 삭제 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }

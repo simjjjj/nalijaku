@@ -1,18 +1,21 @@
 package com.nallijaku.backend.controller;
 
+import com.nallijaku.backend.dto.ApiResponse;
 import com.nallijaku.backend.dto.LoginRequest;
 import com.nallijaku.backend.dto.SignUpRequest;
-import com.nallijaku.backend.entity.Role;
 import com.nallijaku.backend.entity.User;
-import com.nallijaku.backend.repository.UserRepository;
+import com.nallijaku.backend.security.UserPrincipal;
+import com.nallijaku.backend.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/auth")
@@ -20,199 +23,171 @@ import java.util.Optional;
 public class AuthController {
 
     @Autowired
-    private UserRepository userRepository;
+    private AuthService authService;
 
     /**
-     * 회원가입 API
+     * 회원가입
+     * POST /api/auth/signup
      */
     @PostMapping("/signup")
-    public ResponseEntity<?> signUp(@Valid @RequestBody SignUpRequest signUpRequest) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> signUp(@Valid @RequestBody SignUpRequest signUpRequest) {
         try {
-            // 사용자명 중복 확인
-            if (userRepository.findByUsername(signUpRequest.getUsername()).isPresent()) {
-                return ResponseEntity.badRequest()
-                    .body(createErrorResponse("이미 사용 중인 사용자명입니다."));
-            }
+            User savedUser = authService.signUp(signUpRequest);
 
-            // 이메일 중복 확인 (이메일이 제공된 경우)
-            if (signUpRequest.getEmail() != null && !signUpRequest.getEmail().isEmpty()) {
-                if (userRepository.findByEmail(signUpRequest.getEmail()).isPresent()) {
-                    return ResponseEntity.badRequest()
-                        .body(createErrorResponse("이미 사용 중인 이메일입니다."));
-                }
-            }
+            Map<String, Object> data = new HashMap<>();
+            data.put("userId", savedUser.getId());
+            data.put("username", savedUser.getUsername());
 
-            // 비밀번호 확인 검증
-            if (!signUpRequest.isPasswordMatching()) {
-                return ResponseEntity.badRequest()
-                    .body(createErrorResponse("비밀번호와 비밀번호 확인이 일치하지 않습니다."));
-            }
-
-            // Role 자동 변환 (숫자나 잘못된 값이 오면 GENERAL로 기본 설정)
-            Role userRole = Role.GENERAL; // 기본값
-            try {
-                String roleStr = signUpRequest.getRole().toUpperCase();
-                // 숫자나 잘못된 값이면 GENERAL로 설정
-                if (roleStr.matches("\\d+")) {
-                    userRole = Role.GENERAL;
-                } else {
-                    userRole = Role.valueOf(roleStr);
-                }
-            } catch (IllegalArgumentException e) {
-                userRole = Role.GENERAL; // 잘못된 role 값이면 기본값 사용
-            }
-
-            // 새 사용자 생성
-            User newUser = new User(
-                signUpRequest.getUsername(),
-                "{noop}" + signUpRequest.getPassword(), // 임시로 {noop} 접두사 사용 (개발용)
-                signUpRequest.getEmail(),
-                signUpRequest.getOrganization(),
-                userRole,
-                signUpRequest.getPhone(),
-                signUpRequest.getDroneExperience(),
-                signUpRequest.getTermsAgreed()
+            return ResponseEntity.ok(
+                ApiResponse.success("회원가입이 완료되었습니다.", data)
             );
-
-            // 사용자 저장
-            User savedUser = userRepository.save(newUser);
-
-            // 성공 응답
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "회원가입이 완료되었습니다.");
-            response.put("userId", savedUser.getId());
-            response.put("username", savedUser.getUsername());
-
-            return ResponseEntity.ok(response);
-
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error(e.getMessage())
+            );
         } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                .body(createErrorResponse("회원가입 중 오류가 발생했습니다: " + e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                ApiResponse.error("회원가입 중 오류가 발생했습니다: " + e.getMessage())
+            );
         }
     }
 
     /**
-     * 로그인 API
+     * 로그인
+     * POST /api/auth/login
      */
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> login(@Valid @RequestBody LoginRequest loginRequest) {
         try {
-            // 사용자 찾기
-            Optional<User> userOptional = userRepository.findByUsername(loginRequest.getUsername());
+            Map<String, Object> loginData = authService.login(loginRequest);
             
-            if (userOptional.isEmpty()) {
-                return ResponseEntity.badRequest()
-                    .body(createErrorResponse("사용자를 찾을 수 없습니다."));
-            }
-
-            User user = userOptional.get();
-
-            // 비밀번호 확인 (임시로 {noop} 접두사 처리)
-            String storedPassword = user.getPassword();
-            String inputPassword = loginRequest.getPassword();
-            
-            // {noop} 접두사가 있으면 제거하고 비교
-            if (storedPassword.startsWith("{noop}")) {
-                storedPassword = storedPassword.substring(6);
-            }
-            
-            if (!storedPassword.equals(inputPassword)) {
-                return ResponseEntity.badRequest()
-                    .body(createErrorResponse("비밀번호가 일치하지 않습니다."));
-            }
-
-            // 계정 상태 확인
-            if (!user.getAccountEnabled()) {
-                return ResponseEntity.badRequest()
-                    .body(createErrorResponse("비활성화된 계정입니다."));
-            }
-
-            if (user.getAccountLocked()) {
-                return ResponseEntity.badRequest()
-                    .body(createErrorResponse("잠금된 계정입니다."));
-            }
-
-            // 로그인 성공 응답
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "로그인 성공");
-            response.put("user", createUserInfo(user));
-            // 향후 JWT 토큰 구현 예정
-            response.put("token", "temporary_session_" + user.getId());
-
-            return ResponseEntity.ok(response);
-
+            return ResponseEntity.ok(
+                ApiResponse.success("로그인 성공", loginData)
+            );
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error(e.getMessage())
+            );
         } catch (Exception e) {
-            return ResponseEntity.badRequest()
-                .body(createErrorResponse("로그인 중 오류가 발생했습니다: " + e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                ApiResponse.error("로그인 중 오류가 발생했습니다: " + e.getMessage())
+            );
         }
     }
 
     /**
-     * 로그아웃 API
+     * 로그아웃
+     * POST /api/auth/logout
      */
     @PostMapping("/logout")
-    public ResponseEntity<?> logout() {
-        // 현재는 클라이언트 측에서 토큰 삭제로 처리
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", true);
-        response.put("message", "로그아웃되었습니다.");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Void>> logout() {
+        // JWT는 stateless이므로 서버에서 할 일은 없음
+        // 클라이언트에서 토큰을 삭제하면 됨
+        return ResponseEntity.ok(
+            ApiResponse.success("로그아웃되었습니다.")
+        );
     }
 
     /**
-     * 사용자명 중복 확인 API
+     * Refresh Token으로 Access Token 갱신
+     * POST /api/auth/refresh
      */
-    @GetMapping("/check-username/{username}")
-    public ResponseEntity<?> checkUsername(@PathVariable String username) {
-        boolean exists = userRepository.findByUsername(username).isPresent();
-        
-        Map<String, Object> response = new HashMap<>();
-        response.put("exists", exists);
-        response.put("message", exists ? "이미 사용 중인 사용자명입니다." : "사용 가능한 사용자명입니다.");
-        
-        return ResponseEntity.ok(response);
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> refreshToken(@RequestBody Map<String, String> request) {
+        try {
+            String refreshToken = request.get("refreshToken");
+            if (refreshToken == null || refreshToken.isEmpty()) {
+                return ResponseEntity.badRequest().body(
+                    ApiResponse.error("Refresh Token이 필요합니다.")
+                );
+            }
+
+            Map<String, Object> tokenData = authService.refreshAccessToken(refreshToken);
+            
+            return ResponseEntity.ok(
+                ApiResponse.success("토큰 갱신 성공", tokenData)
+            );
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error(e.getMessage())
+            );
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                ApiResponse.error("토큰 갱신 중 오류가 발생했습니다: " + e.getMessage())
+            );
+        }
     }
 
     /**
-     * 현재 사용자 정보 조회 API
+     * 현재 로그인한 사용자 정보 조회
+     * GET /api/auth/me
      */
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser() {
-        // 향후 JWT 토큰에서 사용자 정보 추출 예정
-        // 현재는 테스트용으로 admin 사용자 반환
-        Optional<User> userOptional = userRepository.findByUsername("admin");
-        
-        if (userOptional.isPresent()) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("user", createUserInfo(userOptional.get()));
-            return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCurrentUser() {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            
+            if (authentication == null || !authentication.isAuthenticated() || 
+                authentication.getPrincipal().equals("anonymousUser")) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+                    ApiResponse.error("인증되지 않은 사용자입니다.")
+                );
+            }
+
+            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+            
+            Map<String, Object> userInfo = new HashMap<>();
+            userInfo.put("id", userPrincipal.getId());
+            userInfo.put("username", userPrincipal.getUsername());
+            userInfo.put("email", userPrincipal.getEmail());
+            userInfo.put("role", userPrincipal.getRole().name());
+            userInfo.put("roleDescription", userPrincipal.getRole().getDescription());
+            
+            return ResponseEntity.ok(
+                ApiResponse.success("사용자 정보 조회 성공", userInfo)
+            );
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                ApiResponse.error("사용자 정보 조회 중 오류가 발생했습니다: " + e.getMessage())
+            );
         }
+    }
+    /**
+     * 아이디 중복 확인
+     * GET /api/auth/check-username/{username}
+     * GET /api/checkDuplicatedId/{username} (하위 호환)
+     */
+    @GetMapping({"/check-username/{username}", "/checkDuplicatedId/{username}"})
+    public ResponseEntity<ApiResponse<Map<String, Object>>> checkUsername(@PathVariable String username) {
+        boolean exists = authService.isUsernameExists(username);
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("exists", exists);
+        data.put("available", !exists);
+
+        String message = exists ? "이미 사용 중인 아이디입니다." : "사용 가능한 아이디입니다.";
         
-        return ResponseEntity.badRequest()
-            .body(createErrorResponse("사용자 정보를 찾을 수 없습니다."));
+        return ResponseEntity.ok(
+            ApiResponse.success(message, data)
+        );
     }
 
-    // 헬퍼 메서드들
-    private Map<String, Object> createErrorResponse(String message) {
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", false);
-        response.put("message", message);
-        return response;
-    }
-
-    private Map<String, Object> createUserInfo(User user) {
-        Map<String, Object> userInfo = new HashMap<>();
-        userInfo.put("id", user.getId());
-        userInfo.put("username", user.getUsername());
-        userInfo.put("email", user.getEmail());
-        userInfo.put("organization", user.getOrganization());
-        userInfo.put("role", user.getRole().toString());
-        userInfo.put("phone", user.getPhone());
-        userInfo.put("droneExperience", user.getDroneExperience());
-        userInfo.put("createdAt", user.getCreatedAt());
-        return userInfo;
+    /**
+     * 사용자 권한 확인 (관리자 페이지 버튼 표시용)
+     * GET /api/auth/check-admin/{username}
+     */
+    @GetMapping("/check-admin/{username}")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> checkAdminRole(@PathVariable String username) {
+        boolean isAdmin = authService.isAdmin(username);
+        
+        Map<String, Object> data = new HashMap<>();
+        data.put("isAdmin", isAdmin);
+        data.put("username", username);
+        
+        String message = isAdmin ? "관리자 권한이 있습니다." : "일반 사용자입니다.";
+        
+        return ResponseEntity.ok(
+            ApiResponse.success(message, data)
+        );
     }
 }

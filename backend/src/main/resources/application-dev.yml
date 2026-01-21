@@ -10,20 +10,29 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: ${DEV_DATABASE_URL:jdbc:mysql://dev-db-server:3306/nallijaku_dev_db?useSSL=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
     username: ${DEV_DATABASE_USERNAME:nallijaku_dev_user}
-    password: ${DEV_DATABASE_PASSWORD:dev_password123}
+    password: ${DEV_DATABASE_PASSWORD}
     
   jpa:
     hibernate:
-      ddl-auto: update   # 개발 서버에서는 스키마 업데이트 허용
+      ddl-auto: validate   # Flyway 사용으로 validate로 변경
     show-sql: true       # 개발 중에는 SQL 로그 확인
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQL8Dialect
         format_sql: true
 
+  # Flyway 설정
+  flyway:
+    enabled: true
+    baseline-on-migrate: true  # 기존 DB에 Flyway 적용 시 필요
+    baseline-version: 0
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+
 # JWT 설정 (개발용)
 jwt:
-  secret: ${JWT_SECRET:nallijaku-development-secret-key-change-before-production}
+  secret: ${JWT_SECRET:dev-environment-jwt-secret-key-change-in-production}
 
 # 로깅 설정 (개발용)
 logging:

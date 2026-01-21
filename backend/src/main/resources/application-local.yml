@@ -5,7 +5,7 @@ server:
     context-path: /api
 
 spring:
-  # 로컬 데이터베이스 설정
+  # 로컬 데이터베이스 설정 (MySQL Workbench 설정과 일치)
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/nallijaku_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
@@ -23,7 +23,9 @@ spring:
 
 # JWT 설정 (로컬용 - 보안 낮음)
 jwt:
-  secret: nallijaku-local-development-secret-key-2024
+  secret: ${JWT_SECRET:local-development-jwt-secret-key-for-testing-only-not-for-production-must-be-at-least-512-bits}
+  access-token-validity: 3600000  # 1시간 (밀리초)
+  refresh-token-validity: 604800000  # 7일 (밀리초)
 
 # 로깅 설정 (디버그 모드)
 logging:
@@ -38,9 +40,7 @@ logging:
 cors:
   allowed-origins: 
     - http://localhost:3000
-    - http://localhost:3001
     - http://127.0.0.1:3000
-    - http://127.0.0.1:3001
   allowed-methods:
     - GET
     - POST

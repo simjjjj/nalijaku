@@ -232,6 +232,77 @@ CREATE TABLE admin_notifications (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ================================
+-- 학습자료 테이블
+-- ================================
+CREATE TABLE learning_materials (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    category VARCHAR(50) NOT NULL,
+    image VARCHAR(255) NOT NULL,
+    alt VARCHAR(100) NOT NULL,
+    instructor VARCHAR(50) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    subtitle TEXT,
+    description TEXT NOT NULL,
+    price INT NOT NULL DEFAULT 0,
+    duration VARCHAR(20) NOT NULL,
+    level VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_level CHECK (level IN ('초급', '중급', '고급')),
+
+    INDEX idx_lm_category (category),
+    INDEX idx_lm_instructor (instructor),
+    INDEX idx_lm_level (level),
+    INDEX idx_lm_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================
+-- 학습자료 초기 데이터 (12개)
+-- ================================
+INSERT INTO learning_materials (category, image, alt, instructor, title, subtitle, description, price, duration, level) VALUES
+('진로', '/학습자료/진로-배송.png', '진로-배송', '유한상 강사', '진로-배송', '24년 2학기 디지털 새싹 데이터 분석가 전용 커리큘럼', '배송 드론의 개념과 실제 운영 방식을 배우는 커리큘럼입니다.', 0, '2시간', '초급'),
+('항공법', '/학습자료/항공법 atoz.png', '항공법 A to Z', '하가연 강사', '항공법 A to Z', '자격증 시험에 나오는 기본적인 항공법 지식', '드론 조종자가 반드시 알아야 할 항공법의 기초부터 심화까지 다룹니다.', 0, '3시간', '중급'),
+('군 드론', '/학습자료/군드론.png', '군 드론', '하가연 강사', '군드론', '최초 드론은 세계1차대전부터 이용되었습니다. 생각보다 오래전에 쓰인 기술, 과거에는 어떤 모습이었을까요?', '군사용 드론의 역사와 현재의 기술 발전을 살펴봅니다.', 0, '2.5시간', '중급'),
+('드론 기초', '/학습자료/드론기초자료.png', '드론 기초자료', '유한상 강사', '드론 기초 자료', '드론을 처음 접하는 사람들을 위한 자료', '드론의 기본 구조, 작동 원리, 안전 수칙을 배우는 입문 과정입니다.', 0, '1.5시간', '초급'),
+('진로', '/학습자료/진로-방제.png', '진로-방제', '임승원 강사', '진로-방제', '드론 산업분야에서 가장 성공한 드론 방제', '농업용 방제 드론의 원리와 실제 운영 사례를 학습합니다.', 0, '2시간', '중급'),
+('진로', '/학습자료/진로-촬영.png', '진로-촬영', '하가연 강사', '진로-촬영', '영화촬영시, 핑수적으로 넣는 항공촬영샷', '영상 제작에 필요한 드론 촬영 기법과 편집 방법을 배웁니다.', 0, '3시간', '중급'),
+('항공 역학', '/학습자료/항공역학.png', '항공역학', '유한상 강사', '양력의 원리를 쉽게 배우는 교육자료', '드론의 기초 작동 원리와 관련 개념을 이해하고 직접 드론을 제작하여 비행하는 실습으로 구성된 커리큘럼입니다.', '항공 역학의 기본 원리부터 드론 비행 원리까지 과학적으로 접근합니다.', 0, '2.5시간', '중급'),
+('드론 조종', '/학습자료/드론 조종.png', '드론 조종', '유한상 강사', '드론 조종법 고급편', '드론 조종법은 알지만 아직 조종이 미숙한 사람들을 위한 교육', '기본 조종을 넘어 고급 비행 기술과 안전한 운영 방법을 배웁니다.', 0, '2시간', '고급'),
+('진로', '/학습자료/진로-소방.png', '진로-소방', '임승원 강사', '진로-소방', '산불, 안전 초기진압이 가능한 소방드론', '소방 분야에서 활용되는 드론의 역할과 운영 방식을 학습합니다.', 0, '2시간', '중급'),
+('진로', '/학습자료/진로-스포츠.png', '진로-스포츠', '하가연 강사', '진로-스포츠', '축구드론, 레이싱드론 등 새로운 드론형태를 찾아보자', '스포츠 분야의 새로운 드론 활용 사례와 미래 가능성을 탐색합니다.', 0, '2시간', '초급'),
+('진로', '/학습자료/진로-시설.png', '진로-시설', '유한상 강사', '진로-시설점검드론', '사람이 직접 확인하기 어려운 곳을 드론으로 점검', '건설, 인프라 점검 등 산업용 드론의 활용 방법을 배웁니다.', 0, '2.5시간', '중급'),
+('항공촬영기법', '/학습자료/항공촬영.png', '항공촬영', '유한상 강사', '항공 촬영 기법', '패닝샷, 트레킹, 버드아이뷰 등 다양한 촬영기법 활용', '전문적인 항공 촬영 기법과 영상미를 높이는 방법을 학습합니다.', 0, '3시간', '고급');
+
+-- ================================
+-- 강사 테이블
+-- ================================
+CREATE TABLE instructors (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    region VARCHAR(20) NOT NULL,
+    subtitle VARCHAR(200),
+    image_url VARCHAR(500),
+    profile_description TEXT,
+    curriculum TEXT,
+    is_featured BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_inst_name (name),
+    INDEX idx_inst_region (region),
+    INDEX idx_inst_is_featured (is_featured)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ================================
+-- 강사 초기 데이터 (4명)
+-- ================================
+INSERT INTO instructors (name, region, subtitle, image_url, is_featured) VALUES
+('이동연', '수원', '코딩으로 배우는 드론', '/강사소개/dongyeon.jpeg', false),
+('유한상', '충북', '대한드론협회 주강사 출신', '/강사소개/hansang.png', false),
+('임승원', '서울', '드론으로 세상을 열다', '/강사소개/seungwon.png', false),
+('이민상', '경남', '드론운용병 출신 강사', '/강사소개/minsang.png', true);
+
+-- ================================
 -- 테스트용 사용자 계정
 -- ================================
 INSERT IGNORE INTO users (username, password, email, organization, role, phone, terms_agreed, email_verified, account_enabled) 
@@ -239,4 +310,3 @@ VALUES
     ('student1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM1JJ5z/S1p7DQTP9lNu', 'student1@test.com', '충주대학교', 'STUDENT', '01011111111', 1, 1, 1),
     ('teacher1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM1JJ5z/S1p7DQTP9lNu', 'teacher1@test.com', '충주중학교', 'TEACHER', '01022222222', 1, 1, 1),
     ('instructor1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM1JJ5z/S1p7DQTP9lNu', 'instructor1@test.com', '드론교육원', 'INSTRUCTOR', '01033333333', 1, 1, 1);
-

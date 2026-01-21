@@ -13,13 +13,12 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOrigins(
                     "https://nallijaku.com",
                     "https://www.nallijaku.com", 
-                    "https://api.nallijaku.com",  // 새로 추가!
-                    "http://localhost:3000",  // 로컬 개발용
-                    "http://localhost:3001"   // 로컬 개발용
+                    "https://api.nallijaku.com",
+                    "http://localhost:3000"
                 )
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
                 .allowedHeaders("*")
-                .allowCredentials(true)  // 특정 도메인 허용시 true 가능
+                .allowCredentials(true)
                 .maxAge(3600);
     }
 }

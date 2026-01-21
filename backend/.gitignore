@@ -1,0 +1,135 @@
+# 날리자쿠 백엔드 .gitignore
+
+# ===== Maven =====
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# ===== Spring Boot =====
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# ===== IDE =====
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# VS Code
+.vscode/
+
+# ===== OS =====
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Linux
+*~
+
+# ===== 로그 파일 =====
+*.log
+logs/
+log/
+
+# ===== 임시 파일 =====
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ===== 환경 설정 (보안) =====
+# 실제 운영 환경 설정 파일들
+application-prod-real.yml
+application-secret.yml
+*.env
+.env
+.env.local
+.env.production
+
+# 데이터베이스 설정 (민감 정보)
+application-db-prod.yml
+
+# JWT 시크릿 키
+jwt-secret.txt
+*.key
+*.pem
+!deploy/*.pem   # deploy 폴더 안에 배포용 pem 키는 허용
+
+# ===== 업로드 파일 =====
+uploads/
+files/
+static/uploads/
+
+# ===== 캐시 =====
+.cache/
+*.cache
+
+# ===== 테스트 =====
+# 테스트 결과
+test-results/
+coverage/
+*.coverage
+
+# ===== 빌드 도구 =====
+# Gradle (혹시 나중에 사용할 경우)
+.gradle/
+build/
+
+# ===== 개발 도구 =====
+# 개발 중 생성되는 임시 파일들
+*.orig
+*.rej
+*.bak
+
+# ===== 프로젝트별 제외 =====
+# 개발 문서 및 불필요한 폴더
+architecture/
+performance/
+gemini/
+scripts/
+
+# 필요 시 deploy/ 폴더도 제외할 수 있음 (보안 민감시 주석 해제)
+# deploy/
+
+# ===== 허용할 파일들 =====
+# Maven Wrapper는 포함
+!.mvn/
+!mvnw
+!mvnw.cmd
+
+# 기본 설정 파일들은 포함
+!src/main/resources/application.yml
+!src/main/resources/application-local.yml
+!src/main/resources/application-dev.yml
+!src/main/resources/application-test.yml
+
+# 스키마 파일은 포함
+!src/main/resources/schema.sql
+!src/main/resources/data.sql

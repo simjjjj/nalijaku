@@ -30,7 +30,7 @@ public class EducationInquiry {
     private String contactPerson; // 담당자명
     
     @NotBlank(message = "연락처는 필수입니다")
-    @Pattern(regexp = "^[0-9]{10,11}$", message = "연락처는 10-11자리 숫자만 입력 가능합니다")
+    @Pattern(regexp = "^[0-9-]{10,13}$", message = "연락처는 10-13자리 숫자 또는 하이픈을 포함할 수 있습니다")
     @Column(nullable = false, length = 15)
     private String phoneNumber; // phone
     
@@ -43,13 +43,25 @@ public class EducationInquiry {
     private String studentCount; // 학생 수 (선택)
     
     @Column(length = 50)
+    private String budget; // 예산 (선택)
+    
+    @Column(length = 100)
+    private String educationRegion; // 교육 지역 (선택)
+    
+    @Column(length = 50)
     private String grade; // 학년 (선택)
     
     @Column(length = 100)
     private String preferredDate; // 희망 일정 (선택)
     
     @Column(columnDefinition = "TEXT")
+    private String additionalInfo; // 추가 요청사항 (선택)
+    
+    @Column(columnDefinition = "TEXT")
     private String message; // 추가 메시지 (선택)
+    
+    @Column(columnDefinition = "JSON")
+    private String selectedCourses; // 선택된 강좌 JSON (선택)
     
     // 상담 내용 체크박스들
     @Column(nullable = false)
@@ -179,6 +191,22 @@ public class EducationInquiry {
         this.studentCount = studentCount;
     }
     
+    public String getBudget() {
+        return budget;
+    }
+    
+    public void setBudget(String budget) {
+        this.budget = budget;
+    }
+    
+    public String getEducationRegion() {
+        return educationRegion;
+    }
+    
+    public void setEducationRegion(String educationRegion) {
+        this.educationRegion = educationRegion;
+    }
+    
     public String getGrade() {
         return grade;
     }
@@ -195,12 +223,28 @@ public class EducationInquiry {
         this.preferredDate = preferredDate;
     }
     
+    public String getAdditionalInfo() {
+        return additionalInfo;
+    }
+    
+    public void setAdditionalInfo(String additionalInfo) {
+        this.additionalInfo = additionalInfo;
+    }
+    
     public String getMessage() {
         return message;
     }
     
     public void setMessage(String message) {
         this.message = message;
+    }
+    
+    public String getSelectedCourses() {
+        return selectedCourses;
+    }
+    
+    public void setSelectedCourses(String selectedCourses) {
+        this.selectedCourses = selectedCourses;
     }
     
     public Boolean getPurchaseInquiry() {
