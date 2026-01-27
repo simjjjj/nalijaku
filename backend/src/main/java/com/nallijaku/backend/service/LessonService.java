@@ -152,21 +152,92 @@ public class LessonService {
     
     /**
      * 콘텐츠 순서 변경 (드래그 앤 드롭)
+     * 
+     * 중복 방지 전략:
+     * 1단계: 모든 레슨을 임시 음수 순서로 변경 (중복 회피)
+     * 2단계: 최종 순서로 업데이트
      */
     @Transactional
     public void reorderLessons(Long courseId, List<com.nallijaku.backend.dto.LessonReorderRequest.OrderItem> orders) {
+        // 1. Null 및 빈 배열 검증
+        if (orders == null || orders.isEmpty()) {
+            throw new IllegalArgumentException("순서 정보가 비어있습니다");
+        }
+        
+        // 2. 로깅 추가
+        System.out.println("=== 레슨 순서 변경 시작 ===");
+        System.out.println("courseId: " + courseId);
+        System.out.println("orders 개수: " + orders.size());
+        
+        // 3. 중복 검증을 위한 Set
+        java.util.Set<Long> idSet = new java.util.HashSet<>();
+        java.util.Set<Integer> orderSet = new java.util.HashSet<>();
+        
+        // 4. 검증 및 레슨 조회
+        java.util.List<Lesson> lessonsToUpdate = new java.util.ArrayList<>();
+        
         for (com.nallijaku.backend.dto.LessonReorderRequest.OrderItem item : orders) {
+            // ID null 체크
+            if (item.getId() == null) {
+                throw new IllegalArgumentException("콘텐츠 ID가 null입니다");
+            }
+            
+            // Order null 체크
+            if (item.getOrder() == null) {
+                throw new IllegalArgumentException("순서 값이 null입니다 (ID: " + item.getId() + ")");
+            }
+            
+            // Order 음수 체크
+            if (item.getOrder() < 1) {
+                throw new IllegalArgumentException("순서는 1 이상이어야 합니다 (ID: " + item.getId() + ", Order: " + item.getOrder() + ")");
+            }
+            
+            // ID 중복 체크
+            if (!idSet.add(item.getId())) {
+                throw new IllegalArgumentException("중복된 콘텐츠 ID가 있습니다: " + item.getId());
+            }
+            
+            // Order 중복 체크
+            if (!orderSet.add(item.getOrder())) {
+                throw new IllegalArgumentException("중복된 순서 값이 있습니다: " + item.getOrder());
+            }
+            
+            // 레슨 조회
             Lesson lesson = lessonRepository.findById(item.getId())
                     .orElseThrow(() -> new LessonNotFoundException("콘텐츠를 찾을 수 없습니다: ID " + item.getId()));
             
             // courseId 검증
             if (!lesson.getCourseId().equals(courseId)) {
-                throw new IllegalArgumentException("해당 강좌의 콘텐츠가 아닙니다: ID " + item.getId());
+                throw new IllegalArgumentException("해당 강좌의 콘텐츠가 아닙니다: ID " + item.getId() + " (강좌 ID: " + lesson.getCourseId() + " != " + courseId + ")");
             }
             
+            lessonsToUpdate.add(lesson);
+        }
+        
+        // 5. 1단계: 모든 레슨을 임시 음수 순서로 변경 (유니크 제약조건 회피)
+        System.out.println("1단계: 임시 순서로 변경");
+        for (int i = 0; i < lessonsToUpdate.size(); i++) {
+            Lesson lesson = lessonsToUpdate.get(i);
+            int tempOrder = -(i + 1); // -1, -2, -3, ...
+            System.out.println("  ID " + lesson.getId() + " -> 임시 순서 " + tempOrder);
+            lesson.setOrder(tempOrder);
+            lessonRepository.save(lesson);
+        }
+        
+        // 6. flush하여 DB에 반영
+        lessonRepository.flush();
+        
+        // 7. 2단계: 최종 순서로 업데이트
+        System.out.println("2단계: 최종 순서로 변경");
+        for (int i = 0; i < orders.size(); i++) {
+            com.nallijaku.backend.dto.LessonReorderRequest.OrderItem item = orders.get(i);
+            Lesson lesson = lessonsToUpdate.get(i);
+            System.out.println("  ID " + lesson.getId() + " -> 최종 순서 " + item.getOrder());
             lesson.setOrder(item.getOrder());
             lessonRepository.save(lesson);
         }
+        
+        System.out.println("=== 레슨 순서 변경 완료 ===");
     }
     
     /**

@@ -603,6 +603,18 @@ public class LearningMaterialController {
         Map<String, Object> response = new HashMap<>();
         
         try {
+            // 요청 로깅
+            System.out.println("=== Controller: 레슨 순서 변경 요청 ===");
+            System.out.println("resourceId: " + resourceId);
+            System.out.println("request: " + request);
+            System.out.println("orders: " + (request.getOrders() != null ? request.getOrders().size() : "null"));
+            
+            if (request.getOrders() != null) {
+                for (com.nallijaku.backend.dto.LessonReorderRequest.OrderItem item : request.getOrders()) {
+                    System.out.println("  - ID: " + item.getId() + ", Order: " + item.getOrder());
+                }
+            }
+            
             lessonService.reorderLessons(resourceId, request.getOrders());
             
             response.put("success", true);
@@ -611,19 +623,26 @@ public class LearningMaterialController {
             return ResponseEntity.ok(response);
             
         } catch (com.nallijaku.backend.exception.LessonNotFoundException e) {
+            System.err.println("레슨을 찾을 수 없음: " + e.getMessage());
+            e.printStackTrace();
             response.put("success", false);
             response.put("message", e.getMessage());
             response.put("code", "NOT_FOUND");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         } catch (IllegalArgumentException e) {
+            System.err.println("잘못된 요청: " + e.getMessage());
+            e.printStackTrace();
             response.put("success", false);
             response.put("message", e.getMessage());
             response.put("code", "BAD_REQUEST");
             return ResponseEntity.badRequest().body(response);
         } catch (Exception e) {
+            System.err.println("순서 변경 중 예외 발생: " + e.getMessage());
+            e.printStackTrace();
             response.put("success", false);
             response.put("message", "순서 변경 중 오류가 발생했습니다: " + e.getMessage());
             response.put("code", "INTERNAL_ERROR");
+            response.put("error", e.getClass().getName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }

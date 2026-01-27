@@ -180,6 +180,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/resources/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/resources/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/resources/reorder").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/resources/*/lessons/reorder").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/resources/**").hasRole("ADMIN")
                 
                 // 나머지 모든 요청 - 인증 필요
