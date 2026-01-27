@@ -4,11 +4,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * 차시 생성 요청 DTO
+ * 콘텐츠 생성 요청 DTO
  */
 public class LessonCreateRequest {
     
-    @NotNull(message = "차시 번호는 필수입니다")
+    // order는 선택 필드 - 없으면 자동으로 마지막 순서로 추가
     private Integer order;
     
     @NotBlank(message = "준비물은 필수입니다")

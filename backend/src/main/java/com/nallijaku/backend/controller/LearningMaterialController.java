@@ -478,13 +478,13 @@ public class LearningMaterialController {
         }
     }
     
-    // ==================== 차시 관련 API ====================
+    // ==================== 콘텐츠 관련 API ====================
     
     @Autowired
     private com.nallijaku.backend.service.LessonService lessonService;
     
     /**
-     * 차시 타입 목록 조회
+     * 콘텐츠 타입 목록 조회
      * GET /api/resources/lesson-types
      */
     @GetMapping("/lesson-types")
@@ -495,31 +495,31 @@ public class LearningMaterialController {
             List<String> types = lessonService.getAllowedLessonTypes();
             
             response.put("success", true);
-            response.put("message", "차시 타입 목록 조회 성공");
+            response.put("message", "콘텐츠 타입 목록 조회 성공");
             response.put("data", types);
             
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {
             response.put("success", false);
-            response.put("message", "차시 타입 목록 조회 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("message", "콘텐츠 타입 목록 조회 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
     
     /**
-     * 강좌의 차시 목록 조회
-     * GET /api/resources/{courseId}/lessons
+     * 강좌의 콘텐츠 목록 조회
+     * GET /api/resources/{resourceId}/lessons
      */
-    @GetMapping("/{courseId}/lessons")
-    public ResponseEntity<Map<String, Object>> getLessons(@PathVariable Long courseId) {
+    @GetMapping("/{resourceId}/lessons")
+    public ResponseEntity<Map<String, Object>> getLessons(@PathVariable Long resourceId) {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            List<com.nallijaku.backend.dto.LessonResponse> lessons = lessonService.getLessonsByCourseId(courseId);
+            List<com.nallijaku.backend.dto.LessonResponse> lessons = lessonService.getLessonsByCourseId(resourceId);
             
             response.put("success", true);
-            response.put("message", "차시 목록 조회 성공");
+            response.put("message", "콘텐츠 목록 조회 성공");
             response.put("data", lessons);
             response.put("count", lessons.size());
             
@@ -527,19 +527,21 @@ public class LearningMaterialController {
             
         } catch (Exception e) {
             response.put("success", false);
-            response.put("message", "차시 목록 조회 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("message", "콘텐츠 목록 조회 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
     
     /**
-     * 차시 생성 (관리자용)
-     * POST /api/resources/{courseId}/lessons
+     * 콘텐츠 생성 (관리자용)
+     * POST /api/resources/{resourceId}/lessons
+     * 
+     * order 필드는 선택사항 - 없으면 자동으로 마지막 순서로 추가됨
      */
-    @PostMapping("/{courseId}/lessons")
+    @PostMapping("/{resourceId}/lessons")
     public ResponseEntity<Map<String, Object>> createLesson(
-            @PathVariable Long courseId,
-            @RequestParam("order") Integer order,
+            @PathVariable Long resourceId,
+            @RequestParam(value = "order", required = false) Integer order,
             @RequestParam(value = "materials", required = false, defaultValue = "") String materials,
             @RequestParam("description") String description,
             @RequestParam(value = "type", required = false, defaultValue = "이론") String type,
@@ -550,8 +552,8 @@ public class LearningMaterialController {
         try {
             // 로그 추가
             System.out.println("=== Controller 파라미터 수신 ===");
-            System.out.println("courseId: " + courseId);
-            System.out.println("order: " + order);
+            System.out.println("resourceId: " + resourceId);
+            System.out.println("order: " + order + (order == null ? " (자동 할당)" : ""));
             System.out.println("materials: " + materials);
             System.out.println("description: " + description);
             System.out.println("type: " + type);
@@ -559,15 +561,15 @@ public class LearningMaterialController {
             
             // DTO 생성
             com.nallijaku.backend.dto.LessonCreateRequest request = new com.nallijaku.backend.dto.LessonCreateRequest();
-            request.setOrder(order);
+            request.setOrder(order); // null일 수 있음
             request.setMaterials(materials);
             request.setDescription(description);
             request.setType(type);
             
-            com.nallijaku.backend.dto.LessonResponse lesson = lessonService.createLesson(courseId, request, pdfFile);
+            com.nallijaku.backend.dto.LessonResponse lesson = lessonService.createLesson(resourceId, request, pdfFile);
             
             response.put("success", true);
-            response.put("message", "차시가 생성되었습니다.");
+            response.put("message", "콘텐츠가 생성되었습니다.");
             response.put("data", lesson);
             
             return ResponseEntity.ok(response);
@@ -575,18 +577,64 @@ public class LearningMaterialController {
         } catch (Exception e) {
             e.printStackTrace();
             response.put("success", false);
-            response.put("message", "차시 생성 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("message", "콘텐츠 생성 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
     
     /**
-     * 차시 수정 (관리자용)
-     * PUT /api/resources/{courseId}/lessons/{order}
+     * 콘텐츠 순서 변경 (드래그 앤 드롭)
+     * PATCH /api/resources/{resourceId}/lessons/reorder
+     * 
+     * Request Body:
+     * {
+     *   "orders": [
+     *     { "id": 1, "order": 1 },
+     *     { "id": 3, "order": 2 },
+     *     { "id": 2, "order": 3 }
+     *   ]
+     * }
      */
-    @PutMapping("/{courseId}/lessons/{order}")
+    @PatchMapping("/{resourceId}/lessons/reorder")
+    public ResponseEntity<Map<String, Object>> reorderLessons(
+            @PathVariable Long resourceId,
+            @Valid @RequestBody com.nallijaku.backend.dto.LessonReorderRequest request) {
+        
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            lessonService.reorderLessons(resourceId, request.getOrders());
+            
+            response.put("success", true);
+            response.put("message", "콘텐츠 순서가 변경되었습니다");
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (com.nallijaku.backend.exception.LessonNotFoundException e) {
+            response.put("success", false);
+            response.put("message", e.getMessage());
+            response.put("code", "NOT_FOUND");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+        } catch (IllegalArgumentException e) {
+            response.put("success", false);
+            response.put("message", e.getMessage());
+            response.put("code", "BAD_REQUEST");
+            return ResponseEntity.badRequest().body(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "순서 변경 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("code", "INTERNAL_ERROR");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+    
+    /**
+     * 콘텐츠 수정 (관리자용)
+     * PUT /api/resources/{resourceId}/lessons/{order}
+     */
+    @PutMapping("/{resourceId}/lessons/{order}")
     public ResponseEntity<Map<String, Object>> updateLesson(
-            @PathVariable Long courseId,
+            @PathVariable Long resourceId,
             @PathVariable Integer order,
             @RequestParam(value = "newOrder", required = false) Integer newOrder,
             @RequestParam(value = "materials", required = false, defaultValue = "") String materials,
@@ -604,10 +652,10 @@ public class LearningMaterialController {
             request.setDescription(description);
             request.setType(type);
             
-            com.nallijaku.backend.dto.LessonResponse lesson = lessonService.updateLesson(courseId, order, request, pdfFile);
+            com.nallijaku.backend.dto.LessonResponse lesson = lessonService.updateLesson(resourceId, order, request, pdfFile);
             
             response.put("success", true);
-            response.put("message", "차시가 수정되었습니다.");
+            response.put("message", "콘텐츠가 수정되었습니다.");
             response.put("data", lesson);
             
             return ResponseEntity.ok(response);
@@ -619,27 +667,27 @@ public class LearningMaterialController {
         } catch (Exception e) {
             e.printStackTrace();
             response.put("success", false);
-            response.put("message", "차시 수정 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("message", "콘텐츠 수정 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
     
     /**
-     * 차시 삭제 (관리자용)
-     * DELETE /api/resources/{courseId}/lessons/{order}
+     * 콘텐츠 삭제 (관리자용)
+     * DELETE /api/resources/{resourceId}/lessons/{order}
      */
-    @DeleteMapping("/{courseId}/lessons/{order}")
+    @DeleteMapping("/{resourceId}/lessons/{order}")
     public ResponseEntity<Map<String, Object>> deleteLesson(
-            @PathVariable Long courseId,
+            @PathVariable Long resourceId,
             @PathVariable Integer order) {
         
         Map<String, Object> response = new HashMap<>();
         
         try {
-            lessonService.deleteLesson(courseId, order);
+            lessonService.deleteLesson(resourceId, order);
             
             response.put("success", true);
-            response.put("message", "차시가 삭제되었습니다.");
+            response.put("message", "콘텐츠가 삭제되었습니다.");
             
             return ResponseEntity.ok(response);
             
@@ -649,7 +697,7 @@ public class LearningMaterialController {
             return ResponseEntity.notFound().build();
         } catch (Exception e) {
             response.put("success", false);
-            response.put("message", "차시 삭제 중 오류가 발생했습니다: " + e.getMessage());
+            response.put("message", "콘텐츠 삭제 중 오류가 발생했습니다: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }

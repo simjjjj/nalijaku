@@ -14,13 +14,13 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 차시 서비스
+ * 콘텐츠 서비스
  */
 @Service
 @Transactional(readOnly = true)
 public class LessonService {
     
-    // 허용되는 차시 타입
+    // 허용되는 콘텐츠 타입
     private static final List<String> ALLOWED_TYPES = List.of("이론", "실습", "게임", "토론", "수료증");
     
     @Autowired
@@ -30,18 +30,18 @@ public class LessonService {
     private FileStorageService fileStorageService;
     
     /**
-     * 차시 타입 검증
+     * 콘텐츠 타입 검증
      */
     private void validateLessonType(String type) {
         if (type != null && !ALLOWED_TYPES.contains(type)) {
             throw new IllegalArgumentException(
-                "유효하지 않은 차시 타입입니다. 허용되는 타입: " + String.join(", ", ALLOWED_TYPES)
+                "유효하지 않은 콘텐츠 타입입니다. 허용되는 타입: " + String.join(", ", ALLOWED_TYPES)
             );
         }
     }
     
     /**
-     * 강좌의 차시 목록 조회
+     * 강좌의 콘텐츠 목록 조회
      */
     public List<LessonResponse> getLessonsByCourseId(Long courseId) {
         return lessonRepository.findByCourseIdOrderByOrderAsc(courseId).stream()
@@ -50,24 +50,41 @@ public class LessonService {
     }
     
     /**
-     * 허용되는 차시 타입 목록 조회
+     * 허용되는 콘텐츠 타입 목록 조회
      */
     public List<String> getAllowedLessonTypes() {
         return new java.util.ArrayList<>(ALLOWED_TYPES);
     }
     
     /**
-     * 차시 생성
+     * 강좌의 다음 순서 번호 조회
+     */
+    private Integer getNextOrder(Long courseId) {
+        List<Lesson> lessons = lessonRepository.findByCourseIdOrderByOrderAsc(courseId);
+        if (lessons.isEmpty()) {
+            return 1;
+        }
+        return lessons.get(lessons.size() - 1).getOrder() + 1;
+    }
+    
+    /**
+     * 콘텐츠 생성
      */
     @Transactional
     public LessonResponse createLesson(Long courseId, LessonCreateRequest request, MultipartFile pdfFile) {
         // 타입 검증
         validateLessonType(request.getType());
         
+        // order가 없으면 자동으로 마지막 순서로 추가
+        Integer order = request.getOrder();
+        if (order == null) {
+            order = getNextOrder(courseId);
+        }
+        
         // 로그: 요청 정보
-        System.out.println("=== 차시 생성 시작 ===");
+        System.out.println("=== 콘텐츠 생성 시작 ===");
         System.out.println("courseId: " + courseId);
-        System.out.println("order: " + request.getOrder());
+        System.out.println("order: " + order + (request.getOrder() == null ? " (자동 할당)" : ""));
         System.out.println("materials: " + request.getMaterials());
         System.out.println("description: " + request.getDescription());
         System.out.println("type: " + request.getType());
@@ -87,7 +104,7 @@ public class LessonService {
         // 엔티티 생성
         Lesson lesson = new Lesson();
         lesson.setCourseId(courseId);
-        lesson.setOrder(request.getOrder());
+        lesson.setOrder(order);
         lesson.setMaterials(request.getMaterials());
         lesson.setDescription(request.getDescription());
         lesson.setPdfUrl(pdfUrl);
@@ -95,14 +112,14 @@ public class LessonService {
         
         // 저장
         Lesson savedLesson = lessonRepository.save(lesson);
-        System.out.println("차시 저장 완료 - ID: " + savedLesson.getId() + ", pdfUrl: " + savedLesson.getPdfUrl() + ", type: " + savedLesson.getType());
-        System.out.println("=== 차시 생성 완료 ===");
+        System.out.println("콘텐츠 저장 완료 - ID: " + savedLesson.getId() + ", order: " + savedLesson.getOrder() + ", pdfUrl: " + savedLesson.getPdfUrl() + ", type: " + savedLesson.getType());
+        System.out.println("=== 콘텐츠 생성 완료 ===");
         
         return toResponse(savedLesson);
     }
     
     /**
-     * 차시 수정
+     * 콘텐츠 수정
      */
     @Transactional
     public LessonResponse updateLesson(Long courseId, Integer order, LessonCreateRequest request, MultipartFile pdfFile) {
@@ -134,7 +151,26 @@ public class LessonService {
     }
     
     /**
-     * 차시 삭제
+     * 콘텐츠 순서 변경 (드래그 앤 드롭)
+     */
+    @Transactional
+    public void reorderLessons(Long courseId, List<com.nallijaku.backend.dto.LessonReorderRequest.OrderItem> orders) {
+        for (com.nallijaku.backend.dto.LessonReorderRequest.OrderItem item : orders) {
+            Lesson lesson = lessonRepository.findById(item.getId())
+                    .orElseThrow(() -> new LessonNotFoundException("콘텐츠를 찾을 수 없습니다: ID " + item.getId()));
+            
+            // courseId 검증
+            if (!lesson.getCourseId().equals(courseId)) {
+                throw new IllegalArgumentException("해당 강좌의 콘텐츠가 아닙니다: ID " + item.getId());
+            }
+            
+            lesson.setOrder(item.getOrder());
+            lessonRepository.save(lesson);
+        }
+    }
+    
+    /**
+     * 콘텐츠 삭제
      */
     @Transactional
     public void deleteLesson(Long courseId, Integer order) {
