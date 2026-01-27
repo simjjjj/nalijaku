@@ -68,6 +68,30 @@ buildNumber.properties
 .project
 .classpath
 
+# ===== 보안 - 민감한 정보 =====
+# 환경 변수 파일
+.env
+.env.*
+!.env.example
+
+# SSH 키
+*.pem
+*.key
+*.ppk
+id_rsa*
+*.pub
+
+# 인증서
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# 백업 파일
+*.backup
+*.bak
+*.old
+
 # ===== 프로젝트 제외 =====
 # 프론트엔드 (별도 레포)
 /frontend-reference/

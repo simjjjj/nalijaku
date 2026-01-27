@@ -114,9 +114,10 @@ architecture/
 performance/
 gemini/
 scripts/
-
-# 필요 시 deploy/ 폴더도 제외할 수 있음 (보안 민감시 주석 해제)
-# deploy/
+docs/
+deploy/
+nginx-default.conf
+nallijaku.service
 
 # ===== 허용할 파일들 =====
 # Maven Wrapper는 포함
