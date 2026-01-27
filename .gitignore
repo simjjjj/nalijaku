@@ -67,3 +67,16 @@ buildNumber.properties
 .settings/
 .project
 .classpath
+
+# ===== 프로젝트 제외 =====
+# 프론트엔드 (별도 레포)
+/frontend-reference/
+
+# 루트 docs (백엔드 docs는 유지)
+/docs/
+
+# Cursor 설정
+/.cursor/
+
+# Kiro 설정
+/.kiro/
