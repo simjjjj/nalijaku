@@ -10,6 +10,8 @@ import jakarta.validation.constraints.Size;
 public class LearningMaterialUpdateRequest {
     
     private String category;  // 카테고리 이름
+    private Long courseId;    // 코스 ID (선택적)
+    private Integer orderInCourse;  // 코스 내 순서 (선택적)
     
     @NotBlank(message = "이미지 경로는 필수입니다")
     private String image;
@@ -47,6 +49,22 @@ public class LearningMaterialUpdateRequest {
     
     public void setCategory(String category) {
         this.category = category;
+    }
+    
+    public Long getCourseId() {
+        return courseId;
+    }
+    
+    public void setCourseId(Long courseId) {
+        this.courseId = courseId;
+    }
+    
+    public Integer getOrderInCourse() {
+        return orderInCourse;
+    }
+    
+    public void setOrderInCourse(Integer orderInCourse) {
+        this.orderInCourse = orderInCourse;
     }
     
     public String getImage() {

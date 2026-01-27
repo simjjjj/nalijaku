@@ -36,7 +36,7 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 echo.
-echo [4/4] 배포 완료! 상태 확인 중...
+echo [4/4] 배포 완료! 상태 확인 중... 
 timeout /t 3 /nobreak > nul
 ssh -i "C:\Users\82105\.ssh\nallijaku-key.pem" ubuntu@13.209.55.84 "sudo systemctl status nallijaku --no-pager"
 

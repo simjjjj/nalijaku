@@ -125,6 +125,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/courses").permitAll()
                 .requestMatchers(HttpMethod.GET, "/courses/**").permitAll()
                 
+                // 교육 도입 문의 - POST는 인증 필요, 내 문의 조회도 인증 필요
+                .requestMatchers(HttpMethod.POST, "/inquiries").authenticated()
+                .requestMatchers(HttpMethod.GET, "/inquiries/my").authenticated()
+                
                 // 관리자 전용 API - ADMIN 권한 필요
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 

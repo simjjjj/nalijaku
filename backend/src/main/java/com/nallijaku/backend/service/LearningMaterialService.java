@@ -26,6 +26,9 @@ public class LearningMaterialService {
     private CategoryRepository categoryRepository;
     
     @Autowired
+    private com.nallijaku.backend.repository.CourseRepository courseRepository;
+    
+    @Autowired
     private LessonService lessonService;
     
     @Autowired
@@ -154,6 +157,8 @@ public class LearningMaterialService {
         log.debug("=== updateMaterialFromRequest 시작 ===");
         log.debug("ID: {}", id);
         log.debug("category: {}", request.getCategory());
+        log.debug("courseId: {}", request.getCourseId());
+        log.debug("orderInCourse: {}", request.getOrderInCourse());
         
         LearningMaterial material = learningMaterialRepository.findById(id)
             .orElseThrow(() -> new com.nallijaku.backend.exception.LearningMaterialNotFoundException(id));
@@ -171,6 +176,21 @@ public class LearningMaterialService {
             throw new IllegalArgumentException("카테고리는 필수입니다");
         }
         
+        // 코스 처리 (선택적)
+        if (request.getCourseId() != null) {
+            Optional<com.nallijaku.backend.entity.Course> course = courseRepository.findById(request.getCourseId());
+            if (course.isPresent()) {
+                material.setCourse(course.get());
+                log.debug("코스 설정: {} (id={})", course.get().getTitle(), course.get().getId());
+            } else {
+                log.warn("코스를 찾을 수 없습니다: {}", request.getCourseId());
+                material.setCourse(null);
+            }
+        } else {
+            material.setCourse(null);
+        }
+        material.setOrderInCourse(request.getOrderInCourse());
+        
         material.setImage(request.getImage());
         material.setAlt(request.getAlt());
         material.setInstructor(request.getInstructor());
@@ -182,7 +202,9 @@ public class LearningMaterialService {
         material.setLevel(request.getLevel());
         
         LearningMaterial saved = learningMaterialRepository.save(material);
-        log.debug("저장 완료: category_id={}", saved.getCategory().getId());
+        log.debug("저장 완료: category_id={}, course_id={}", 
+            saved.getCategory().getId(), 
+            saved.getCourse() != null ? saved.getCourse().getId() : null);
         
         return saved;
     }

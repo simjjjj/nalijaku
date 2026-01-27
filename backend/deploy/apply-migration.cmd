@@ -19,7 +19,7 @@ echo 백업 완료!
 echo.
 
 echo [2] 마이그레이션 파일 업로드...
-scp -i C:\Users\82105\.ssh\nallijaku-key.pem backend\deploy\manual-migration.sql ubuntu@13.209.55.84:~/
+scp -i C:\Users\82105\.ssh\nallijaku-key.pem manual-migration.sql ubuntu@13.209.55.84:~/
 echo.
 
 echo [3] 마이그레이션 실행...

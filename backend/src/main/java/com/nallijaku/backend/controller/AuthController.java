@@ -154,8 +154,7 @@ public class AuthController {
     }
     /**
      * 아이디 중복 확인
-     * GET /api/auth/check-username/{username}
-     * GET /api/checkDuplicatedId/{username} (하위 호환)
+     * GET /api/checkDuplicatedId/{username} 
      */
     @GetMapping({"/check-username/{username}", "/checkDuplicatedId/{username}"})
     public ResponseEntity<ApiResponse<Map<String, Object>>> checkUsername(@PathVariable String username) {

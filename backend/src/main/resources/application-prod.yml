@@ -8,6 +8,15 @@ server:
     max-threads: 200
     min-spare-threads: 10
     max-connections: 8192
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+  # 에러 처리
+  error:
+    whitelabel:
+      enabled: false
+    include-stacktrace: never
+    include-message: never
 
 spring:
   # 프로덕션 데이터베이스 설정 (환경변수로 관리)
@@ -102,17 +111,7 @@ management:
   security:
     enabled: true
 
-# 보안 강화 설정
-server:
-  error:
-    whitelabel:
-      enabled: false
-    include-stacktrace: never
-    include-message: never
-  tomcat:
-    remoteip:
-      remote-ip-header: X-Forwarded-For
-      protocol-header: X-Forwarded-Proto
+# 보안 강화 설정은 위의 server 섹션에 통합됨
       
 # 추가 보안 헤더
 security:
