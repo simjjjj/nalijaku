@@ -31,7 +31,7 @@ public class SignUpRequest {
     private String role;
     
     @NotBlank(message = "연락처는 필수입니다")
-    @Pattern(regexp = "^[0-9]{10,11}$", message = "연락처는 10-11자리 숫자만 입력 가능합니다")
+    @Pattern(regexp = "^[0-9-]{10,13}$", message = "연락처는 10-13자리 숫자 또는 하이픈 포함 형식이어야 합니다")
     private String phone;
     
     @NotNull(message = "약관 동의는 필수입니다")
@@ -113,7 +113,8 @@ public class SignUpRequest {
     }
     
     public void setPhone(String phone) {
-        this.phone = phone;
+        // 하이픈 제거 후 저장
+        this.phone = phone != null ? phone.replaceAll("-", "") : null;
     }
     
     public Boolean getTermsAgreed() {

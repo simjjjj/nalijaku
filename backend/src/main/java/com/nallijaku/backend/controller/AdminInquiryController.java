@@ -77,4 +77,21 @@ public class AdminInquiryController {
             response
         ));
     }
+    
+    /**
+     * 문의 삭제
+     * DELETE /admin/inquiries/{id}
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteInquiry(@PathVariable Long id) {
+        log.info("문의 삭제 - inquiryId: {}", id);
+        
+        inquiryService.deleteInquiry(id);
+        
+        return ResponseEntity.ok(new ApiResponse<>(
+            true,
+            "문의가 삭제되었습니다",
+            null
+        ));
+    }
 }

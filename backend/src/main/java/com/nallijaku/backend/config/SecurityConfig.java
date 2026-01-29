@@ -95,7 +95,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/users/*/role").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/users/*/status").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/users/*/lock").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/users/*").hasRole("ADMIN")
+                
+                // 회원 탈퇴 - 본인 또는 ADMIN (Controller에서 본인 확인)
+                .requestMatchers(HttpMethod.DELETE, "/users/*").authenticated()
                 
                 // 교육 도입 신청 - POST만 공개
                 .requestMatchers(HttpMethod.POST, "/education-inquiries").permitAll()

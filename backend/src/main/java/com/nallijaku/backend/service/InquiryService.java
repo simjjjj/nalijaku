@@ -53,7 +53,7 @@ public class InquiryService {
         inquiry.setMessage(request.getMessage());
         inquiry.setStatus(Inquiry.InquiryStatus.PENDING);
         
-        // 코스 연결
+        // 코스 연결 및 세부 정보 저장
         for (Long courseId : request.getCourseIds()) {
             Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new RuntimeException("코스를 찾을 수 없습니다: " + courseId));
@@ -61,6 +61,28 @@ public class InquiryService {
             InquiryCourse inquiryCourse = new InquiryCourse();
             inquiryCourse.setInquiry(inquiry);
             inquiryCourse.setCourse(course);
+            
+            // courseDetails에서 해당 코스의 세부 정보 찾기
+            if (request.getCourseDetails() != null) {
+                request.getCourseDetails().stream()
+                    .filter(detail -> detail.getCourseId().equals(courseId))
+                    .findFirst()
+                    .ifPresent(detail -> {
+                        // selectedModules를 JSON 문자열로 변환
+                        if (detail.getSelectedModules() != null && !detail.getSelectedModules().isEmpty()) {
+                            try {
+                                String modulesJson = new com.fasterxml.jackson.databind.ObjectMapper()
+                                    .writeValueAsString(detail.getSelectedModules());
+                                inquiryCourse.setSelectedModules(modulesJson);
+                            } catch (Exception e) {
+                                log.error("모듈 JSON 변환 실패", e);
+                            }
+                        }
+                        inquiryCourse.setDroneOption(detail.getDroneOption());
+                        inquiryCourse.setDroneQuantity(detail.getDroneQuantity() != null ? detail.getDroneQuantity() : 0);
+                    });
+            }
+            
             inquiry.getInquiryCourses().add(inquiryCourse);
         }
         
@@ -124,5 +146,19 @@ public class InquiryService {
         } catch (IllegalArgumentException e) {
             throw new RuntimeException("유효하지 않은 상태값입니다: " + status);
         }
+    }
+    
+    /**
+     * 문의 삭제
+     */
+    public void deleteInquiry(Long id) {
+        log.info("문의 삭제 시작 - inquiryId: {}", id);
+        
+        Inquiry inquiry = inquiryRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("문의를 찾을 수 없습니다"));
+        
+        inquiryRepository.delete(inquiry);
+        
+        log.info("문의 삭제 완료 - inquiryId: {}", id);
     }
 }

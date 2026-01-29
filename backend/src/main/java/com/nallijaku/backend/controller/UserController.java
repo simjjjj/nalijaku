@@ -4,9 +4,12 @@ import com.nallijaku.backend.dto.ApiResponse;
 import com.nallijaku.backend.entity.Role;
 import com.nallijaku.backend.entity.User;
 import com.nallijaku.backend.repository.UserRepository;
+import com.nallijaku.backend.security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -270,12 +273,21 @@ public class UserController {
     }
     
     /**
-     * 사용자 삭제 (관리자 전용)
+     * 사용자 삭제 (본인 또는 관리자)
      * DELETE /api/users/{id}
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteUser(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        
+        // 본인 또는 ADMIN만 삭제 가능
+        if (!userPrincipal.getId().equals(id) && userPrincipal.getRole() != Role.ADMIN) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                ApiResponse.<Void>error("본인 또는 관리자만 회원 탈퇴가 가능합니다.")
+            );
+        }
+        
         return userRepository.findById(id)
                 .map(user -> {
                     // 관리자 계정은 삭제 불가

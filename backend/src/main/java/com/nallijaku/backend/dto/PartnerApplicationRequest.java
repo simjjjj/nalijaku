@@ -13,7 +13,7 @@ public class PartnerApplicationRequest {
     private String contactPerson; // 프론트엔드에서 contactPerson으로 전송
     
     @NotBlank(message = "연락처는 필수입니다")
-    @Pattern(regexp = "^010-\\d{4}-\\d{4}$", message = "연락처는 010-0000-0000 형식이어야 합니다")
+    @Pattern(regexp = "^[0-9-]{12,13}$", message = "연락처는 010-0000-0000 형식이어야 합니다")
     private String phone;
     
     @NotBlank(message = "이메일은 필수입니다")
@@ -59,7 +59,8 @@ public class PartnerApplicationRequest {
     }
     
     public void setPhone(String phone) {
-        this.phone = phone;
+        // 하이픈 제거 후 저장
+        this.phone = phone != null ? phone.replaceAll("-", "") : null;
     }
     
     public String getEmail() {

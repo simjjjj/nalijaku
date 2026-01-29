@@ -30,6 +30,30 @@ public class InquiryCreateRequest {
     @NotEmpty(message = "최소 1개 이상의 강좌를 선택해야 합니다")
     private List<Long> courseIds;
     
+    private List<CourseDetail> courseDetails;
+    
+    /**
+     * 코스별 세부 선택사항
+     */
+    public static class CourseDetail {
+        private Long courseId;
+        private List<Long> selectedModules;
+        private String droneOption = "none"; // none, purchase, rental
+        private Integer droneQuantity = 0; // 드론 교구 개수
+        
+        public Long getCourseId() { return courseId; }
+        public void setCourseId(Long courseId) { this.courseId = courseId; }
+        
+        public List<Long> getSelectedModules() { return selectedModules; }
+        public void setSelectedModules(List<Long> selectedModules) { this.selectedModules = selectedModules; }
+        
+        public String getDroneOption() { return droneOption; }
+        public void setDroneOption(String droneOption) { this.droneOption = droneOption; }
+        
+        public Integer getDroneQuantity() { return droneQuantity; }
+        public void setDroneQuantity(Integer droneQuantity) { this.droneQuantity = droneQuantity; }
+    }
+    
     // Getters and Setters
     public String getOrganizationName() {
         return organizationName;
@@ -52,7 +76,8 @@ public class InquiryCreateRequest {
     }
     
     public void setPhone(String phone) {
-        this.phone = phone;
+        // 하이픈 제거 후 저장
+        this.phone = phone != null ? phone.replaceAll("-", "") : null;
     }
     
     public String getEmail() {
@@ -93,5 +118,13 @@ public class InquiryCreateRequest {
     
     public void setCourseIds(List<Long> courseIds) {
         this.courseIds = courseIds;
+    }
+    
+    public List<CourseDetail> getCourseDetails() {
+        return courseDetails;
+    }
+    
+    public void setCourseDetails(List<CourseDetail> courseDetails) {
+        this.courseDetails = courseDetails;
     }
 }
