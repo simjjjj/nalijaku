@@ -77,6 +77,10 @@ public class LearningMaterial {
     @Column(name = "display_order")
     private Integer displayOrder; // 표시 순서 (드래그 앤 드롭용)
     
+    @Size(max = 500, message = "강의계획서 PDF 경로는 500자 이하여야 합니다")
+    @Column(name = "syllabus_pdf", length = 500)
+    private String syllabusPdf; // 강의계획서 PDF 파일 경로
+    
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -88,6 +92,10 @@ public class LearningMaterial {
     // 차시 목록 (DB에 저장되지 않음, 조회 시에만 사용)
     @Transient
     private java.util.List<com.nallijaku.backend.dto.LessonResponse> lessons;
+    
+    // 같은 코스에 속한 학습자료 목록 (DB에 저장되지 않음, 조회 시에만 사용)
+    @Transient
+    private java.util.List<com.nallijaku.backend.dto.LearningMaterialResponse> courseMaterials;
     
     // 기본 생성자
     public LearningMaterial() {}
@@ -237,11 +245,27 @@ public class LearningMaterial {
         this.lessons = lessons;
     }
     
+    public java.util.List<com.nallijaku.backend.dto.LearningMaterialResponse> getCourseMaterials() {
+        return courseMaterials;
+    }
+    
+    public void setCourseMaterials(java.util.List<com.nallijaku.backend.dto.LearningMaterialResponse> courseMaterials) {
+        this.courseMaterials = courseMaterials;
+    }
+    
     public Integer getDisplayOrder() {
         return displayOrder;
     }
     
     public void setDisplayOrder(Integer displayOrder) {
         this.displayOrder = displayOrder;
+    }
+    
+    public String getSyllabusPdf() {
+        return syllabusPdf;
+    }
+    
+    public void setSyllabusPdf(String syllabusPdf) {
+        this.syllabusPdf = syllabusPdf;
     }
 }

@@ -80,6 +80,7 @@ public class SecurityConfig {
                 .requestMatchers("/학습자료/**").permitAll()
                 .requestMatchers("/강사소개/**").permitAll()
                 .requestMatchers("/lessons/**").permitAll()
+                .requestMatchers("/syllabuses/**").permitAll()
                 
                 // 사용자 수 조회 - 공개
                 .requestMatchers(HttpMethod.GET, "/users/count").permitAll()

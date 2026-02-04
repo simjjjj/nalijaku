@@ -5,6 +5,7 @@ import com.nallijaku.backend.entity.LearningMaterial;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 강사에게 할당된 강의 정보 응답 DTO
@@ -27,6 +28,7 @@ public class InstructorCourseResponse {
     private Double avgProgress;
     private String status;
     private LocalDateTime assignedAt;
+    private List<LessonResponse> contents; // 강의 콘텐츠 목록
     
     public InstructorCourseResponse(InstructorCourse instructorCourse) {
         LearningMaterial material = instructorCourse.getLearningMaterial();
@@ -47,6 +49,9 @@ public class InstructorCourseResponse {
         this.avgProgress = instructorCourse.getAvgProgress();
         this.status = instructorCourse.getStatus();
         this.assignedAt = instructorCourse.getAssignedAt();
+        
+        // 학습자료의 차시 목록을 콘텐츠로 설정
+        this.contents = material.getLessons();
     }
     
     // Getters and Setters
@@ -176,5 +181,13 @@ public class InstructorCourseResponse {
     
     public void setStatus(String status) {
         this.status = status;
+    }
+    
+    public List<LessonResponse> getContents() {
+        return contents;
+    }
+    
+    public void setContents(List<LessonResponse> contents) {
+        this.contents = contents;
     }
 }

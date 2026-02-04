@@ -48,4 +48,10 @@ public interface LearningMaterialRepository extends JpaRepository<LearningMateri
            "CASE WHEN l.displayOrder IS NULL THEN 1 ELSE 0 END, " +
            "l.displayOrder ASC, l.createdAt ASC")
     List<LearningMaterial> findByCategoryOrderByDisplayOrder(Category category);
+    
+    // 같은 코스에 속한 학습자료 조회 (순서대로)
+    @Query("SELECT l FROM LearningMaterial l WHERE l.course.id = :courseId ORDER BY " +
+           "CASE WHEN l.orderInCourse IS NULL THEN 1 ELSE 0 END, " +
+           "l.orderInCourse ASC, l.createdAt ASC")
+    List<LearningMaterial> findByCourseIdOrderByOrderInCourse(@Param("courseId") Long courseId);
 }

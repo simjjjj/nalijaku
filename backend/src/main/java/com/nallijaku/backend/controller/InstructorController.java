@@ -50,6 +50,9 @@ public class InstructorController {
     @Autowired
     private com.nallijaku.backend.repository.InstructorClassGroupRepository instructorClassGroupRepository;
     
+    @Autowired
+    private com.nallijaku.backend.service.LessonService lessonService;
+    
     /**
      * 전체 또는 지역별 강사 목록 조회 (상세 정보 포함)
      * GET /api/instructors
@@ -113,6 +116,45 @@ public class InstructorController {
         // 해당 instructor의 강의 그룹 목록 조회
         List<com.nallijaku.backend.entity.InstructorClassGroup> classGroups = 
             instructorClassGroupRepository.findByInstructorIdWithCourses(instructor.getId());
+        
+        // 각 강의 그룹의 학습자료에 차시 정보 로드 (선택된 차시만 필터링)
+        classGroups.forEach(classGroup -> {
+            classGroup.getCourses().forEach(course -> {
+                com.nallijaku.backend.entity.LearningMaterial material = course.getLearningMaterial();
+                
+                // 모든 차시 로드
+                List<com.nallijaku.backend.dto.LessonResponse> allLessons = 
+                    lessonService.getLessonsByCourseId(material.getId());
+                
+                // selectedLessons가 있으면 필터링, 없으면 전체 반환
+                String selectedLessonsJson = course.getSelectedLessons();
+                if (selectedLessonsJson != null && !selectedLessonsJson.trim().isEmpty()) {
+                    try {
+                        // JSON 파싱: "[13,15,20]" -> List<Long>
+                        com.fasterxml.jackson.databind.ObjectMapper mapper = 
+                            new com.fasterxml.jackson.databind.ObjectMapper();
+                        List<Long> selectedIds = mapper.readValue(
+                            selectedLessonsJson, 
+                            new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {}
+                        );
+                        
+                        // 선택된 차시만 필터링
+                        List<com.nallijaku.backend.dto.LessonResponse> filteredLessons = allLessons.stream()
+                            .filter(lesson -> selectedIds.contains(lesson.getId()))
+                            .collect(Collectors.toList());
+                        
+                        material.setLessons(filteredLessons);
+                    } catch (Exception e) {
+                        // JSON 파싱 실패 시 전체 차시 반환
+                        System.err.println("selectedLessons JSON 파싱 실패: " + e.getMessage());
+                        material.setLessons(allLessons);
+                    }
+                } else {
+                    // selectedLessons가 없으면 전체 차시 반환
+                    material.setLessons(allLessons);
+                }
+            });
+        });
         
         List<com.nallijaku.backend.dto.ClassGroupResponse> responses = classGroups.stream()
                 .map(com.nallijaku.backend.dto.ClassGroupResponse::new)
@@ -345,6 +387,45 @@ public class InstructorController {
         List<com.nallijaku.backend.entity.InstructorClassGroup> classGroups = 
             instructorClassGroupRepository.findByInstructorIdWithCourses(instructorId);
         
+        // 각 강의 그룹의 학습자료에 차시 정보 로드 (선택된 차시만 필터링)
+        classGroups.forEach(classGroup -> {
+            classGroup.getCourses().forEach(course -> {
+                com.nallijaku.backend.entity.LearningMaterial material = course.getLearningMaterial();
+                
+                // 모든 차시 로드
+                List<com.nallijaku.backend.dto.LessonResponse> allLessons = 
+                    lessonService.getLessonsByCourseId(material.getId());
+                
+                // selectedLessons가 있으면 필터링, 없으면 전체 반환
+                String selectedLessonsJson = course.getSelectedLessons();
+                if (selectedLessonsJson != null && !selectedLessonsJson.trim().isEmpty()) {
+                    try {
+                        // JSON 파싱: "[13,15,20]" -> List<Long>
+                        com.fasterxml.jackson.databind.ObjectMapper mapper = 
+                            new com.fasterxml.jackson.databind.ObjectMapper();
+                        List<Long> selectedIds = mapper.readValue(
+                            selectedLessonsJson, 
+                            new com.fasterxml.jackson.core.type.TypeReference<List<Long>>() {}
+                        );
+                        
+                        // 선택된 차시만 필터링
+                        List<com.nallijaku.backend.dto.LessonResponse> filteredLessons = allLessons.stream()
+                            .filter(lesson -> selectedIds.contains(lesson.getId()))
+                            .collect(Collectors.toList());
+                        
+                        material.setLessons(filteredLessons);
+                    } catch (Exception e) {
+                        // JSON 파싱 실패 시 전체 차시 반환
+                        System.err.println("selectedLessons JSON 파싱 실패: " + e.getMessage());
+                        material.setLessons(allLessons);
+                    }
+                } else {
+                    // selectedLessons가 없으면 전체 차시 반환
+                    material.setLessons(allLessons);
+                }
+            });
+        });
+        
         List<com.nallijaku.backend.dto.ClassGroupResponse> responses = classGroups.stream()
                 .map(com.nallijaku.backend.dto.ClassGroupResponse::new)
                 .collect(Collectors.toList());
@@ -473,13 +554,34 @@ public class InstructorController {
                 request.getEndDate()
             );
         
+        // courseDetails를 Map으로 변환 (materialId -> contentIds)
+        Map<Long, List<Long>> selectedLessonsMap = new HashMap<>();
+        if (request.getCourseDetails() != null && !request.getCourseDetails().isEmpty()) {
+            for (com.nallijaku.backend.dto.ClassGroupRequest.CourseDetail detail : request.getCourseDetails()) {
+                selectedLessonsMap.put(detail.getMaterialId(), detail.getContentIds());
+            }
+        }
+        
         // 강의 추가
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         for (Long materialId : request.getMaterialIds()) {
             LearningMaterial material = learningMaterialRepository.findById(materialId)
                     .orElseThrow(() -> new RuntimeException("학습자료를 찾을 수 없습니다. ID: " + materialId));
             
             com.nallijaku.backend.entity.InstructorClassGroupCourse course = 
                 new com.nallijaku.backend.entity.InstructorClassGroupCourse(classGroup, material);
+            
+            // 선택된 차시 정보 저장
+            if (selectedLessonsMap.containsKey(materialId)) {
+                try {
+                    String selectedLessonsJson = mapper.writeValueAsString(selectedLessonsMap.get(materialId));
+                    course.setSelectedLessons(selectedLessonsJson);
+                    System.out.println("강의 ID " + materialId + "의 선택된 차시: " + selectedLessonsJson);
+                } catch (Exception e) {
+                    System.err.println("selectedLessons JSON 변환 실패: " + e.getMessage());
+                }
+            }
+            
             classGroup.addCourse(course);
         }
         

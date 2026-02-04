@@ -39,6 +39,9 @@ public class LearningMaterialUpdateRequest {
     @NotBlank(message = "난이도는 필수입니다")
     private String level;
     
+    @Size(max = 500, message = "강의계획서 PDF 경로는 500자 이하여야 합니다")
+    private String syllabusPdf; // 강의계획서 PDF (선택사항)
+    
     // 기본 생성자
     public LearningMaterialUpdateRequest() {}
     
@@ -137,5 +140,13 @@ public class LearningMaterialUpdateRequest {
     
     public void setLevel(String level) {
         this.level = level;
+    }
+    
+    public String getSyllabusPdf() {
+        return syllabusPdf;
+    }
+    
+    public void setSyllabusPdf(String syllabusPdf) {
+        this.syllabusPdf = syllabusPdf;
     }
 }

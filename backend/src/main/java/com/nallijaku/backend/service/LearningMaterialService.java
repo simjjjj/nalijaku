@@ -44,12 +44,42 @@ public class LearningMaterialService {
     @Transactional(readOnly = true)
     public Optional<LearningMaterial> getMaterialById(Long id) {
         Optional<LearningMaterial> material = learningMaterialRepository.findById(id);
-        material.ifPresent(this::loadLessons);
+        material.ifPresent(this::loadLessonsAndCourseMaterials);
         return material;
     }
     
     private void loadLessons(LearningMaterial material) {
         material.setLessons(lessonService.getLessonsByCourseId(material.getId()));
+    }
+    
+    private void loadLessonsAndCourseMaterials(LearningMaterial material) {
+        // 차시 목록 로드
+        material.setLessons(lessonService.getLessonsByCourseId(material.getId()));
+        
+        // 같은 코스에 속한 학습자료 목록 로드
+        if (material.getCourse() != null) {
+            List<LearningMaterial> courseMaterials = learningMaterialRepository
+                .findByCourseIdOrderByOrderInCourse(material.getCourse().getId());
+            
+            // 순환 참조 방지를 위해 간단한 DTO로 변환
+            List<com.nallijaku.backend.dto.LearningMaterialResponse> materialResponses = courseMaterials.stream()
+                .map(m -> {
+                    com.nallijaku.backend.dto.LearningMaterialResponse response = 
+                        new com.nallijaku.backend.dto.LearningMaterialResponse();
+                    response.setId(m.getId());
+                    response.setTitle(m.getTitle());
+                    response.setSubtitle(m.getSubtitle());
+                    response.setDuration(m.getDuration());
+                    response.setPrice(m.getPrice());
+                    response.setImage(m.getImage());
+                    response.setOrderInCourse(m.getOrderInCourse());
+                    return response;
+                })
+                .collect(java.util.stream.Collectors.toList());
+            
+            // LearningMaterial에 임시로 저장 (transient 필드 사용)
+            material.setCourseMaterials(materialResponses);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -200,6 +230,12 @@ public class LearningMaterialService {
         material.setPrice(request.getPrice());
         material.setDuration(request.getDuration());
         material.setLevel(request.getLevel());
+        
+        // 강의계획서 PDF 처리 (선택사항)
+        if (request.getSyllabusPdf() != null) {
+            material.setSyllabusPdf(request.getSyllabusPdf());
+            log.debug("강의계획서 PDF 설정: {}", request.getSyllabusPdf());
+        }
         
         LearningMaterial saved = learningMaterialRepository.save(material);
         log.debug("저장 완료: category_id={}, course_id={}", 

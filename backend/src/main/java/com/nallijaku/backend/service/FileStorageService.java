@@ -63,6 +63,24 @@ public class FileStorageService {
     public String storeLearningMaterialImage(MultipartFile file) {
         return storeFile(file, "학습자료");
     }
+    
+    /**
+     * 강의계획서 PDF 저장
+     */
+    public String storeSyllabusPdf(MultipartFile file) {
+        // PDF 파일 검증
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || !originalFilename.toLowerCase().endsWith(".pdf")) {
+            throw new RuntimeException("PDF 파일만 업로드 가능합니다.");
+        }
+        
+        // 파일 크기 검증 (100MB)
+        if (file.getSize() > 100 * 1024 * 1024) {
+            throw new RuntimeException("파일 크기는 100MB를 초과할 수 없습니다.");
+        }
+        
+        return storeFile(file, "syllabuses");
+    }
 
     /**
      * 파일 삭제

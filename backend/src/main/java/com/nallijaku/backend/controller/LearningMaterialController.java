@@ -314,6 +314,43 @@ public class LearningMaterialController {
     }
 
     /**
+     * 강의계획서 PDF 업로드 (관리자용)
+     * POST /api/resources/upload-pdf
+     */
+    @PostMapping("/upload-pdf")
+    public ResponseEntity<Map<String, Object>> uploadPdf(@RequestParam("file") MultipartFile file) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            // 파일 검증
+            if (file.isEmpty()) {
+                response.put("success", false);
+                response.put("message", "파일이 비어있습니다.");
+                return ResponseEntity.badRequest().body(response);
+            }
+            
+            // PDF 파일 저장
+            String filePath = fileStorageService.storeSyllabusPdf(file);
+            
+            response.put("success", true);
+            response.put("message", "PDF 업로드 성공");
+            response.put("filePath", filePath);
+            response.put("fileName", file.getOriginalFilename());
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (RuntimeException e) {
+            response.put("success", false);
+            response.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "PDF 업로드 중 오류가 발생했습니다: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    /**
      * 학습자료 등록 (관리자용) - 이미지 포함
      * POST /api/resources
      */

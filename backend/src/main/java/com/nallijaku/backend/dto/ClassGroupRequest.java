@@ -29,6 +29,35 @@ public class ClassGroupRequest {
     @NotEmpty(message = "최소 1개 이상의 강의를 선택해야 합니다")
     private List<Long> materialIds;
     
+    // 강의별 선택된 차시 정보 (신규)
+    private List<CourseDetail> courseDetails;
+    
+    /**
+     * 강의별 차시 선택 정보
+     */
+    public static class CourseDetail {
+        private Long materialId;
+        private List<Long> contentIds; // 선택된 차시 ID 목록
+        
+        public CourseDetail() {}
+        
+        public Long getMaterialId() {
+            return materialId;
+        }
+        
+        public void setMaterialId(Long materialId) {
+            this.materialId = materialId;
+        }
+        
+        public List<Long> getContentIds() {
+            return contentIds;
+        }
+        
+        public void setContentIds(List<Long> contentIds) {
+            this.contentIds = contentIds;
+        }
+    }
+    
     // 기본 생성자
     public ClassGroupRequest() {}
     
@@ -71,5 +100,13 @@ public class ClassGroupRequest {
     
     public void setMaterialIds(List<Long> materialIds) {
         this.materialIds = materialIds;
+    }
+    
+    public List<CourseDetail> getCourseDetails() {
+        return courseDetails;
+    }
+    
+    public void setCourseDetails(List<CourseDetail> courseDetails) {
+        this.courseDetails = courseDetails;
     }
 }

@@ -24,9 +24,11 @@ public class LearningMaterialResponse {
     private Integer price;
     private String duration;
     private String level;
+    private String syllabusPdf; // 강의계획서 PDF
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private List<LessonResponse> lessons;
+    private List<LearningMaterialResponse> learningMaterials; // 같은 코스에 속한 학습자료 목록
     
     // 기본 생성자
     public LearningMaterialResponse() {}
@@ -55,9 +57,11 @@ public class LearningMaterialResponse {
         this.price = material.getPrice();
         this.duration = material.getDuration();
         this.level = material.getLevel();
+        this.syllabusPdf = material.getSyllabusPdf();
         this.createdAt = material.getCreatedAt();
         this.updatedAt = material.getUpdatedAt();
         this.lessons = material.getLessons();
+        this.learningMaterials = material.getCourseMaterials(); // 같은 코스에 속한 학습자료
     }
     
     // Getters and Setters
@@ -187,5 +191,21 @@ public class LearningMaterialResponse {
     
     public void setLessons(List<LessonResponse> lessons) {
         this.lessons = lessons;
+    }
+    
+    public String getSyllabusPdf() {
+        return syllabusPdf;
+    }
+    
+    public void setSyllabusPdf(String syllabusPdf) {
+        this.syllabusPdf = syllabusPdf;
+    }
+    
+    public List<LearningMaterialResponse> getLearningMaterials() {
+        return learningMaterials;
+    }
+    
+    public void setLearningMaterials(List<LearningMaterialResponse> learningMaterials) {
+        this.learningMaterials = learningMaterials;
     }
 }

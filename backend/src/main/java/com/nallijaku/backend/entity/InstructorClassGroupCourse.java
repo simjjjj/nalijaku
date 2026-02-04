@@ -24,6 +24,9 @@ public class InstructorClassGroupCourse {
     @JoinColumn(name = "material_id", nullable = false)
     private LearningMaterial learningMaterial;
     
+    @Column(name = "selected_lessons", columnDefinition = "TEXT")
+    private String selectedLessons; // JSON 형식: "[13,15,20]"
+    
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -60,6 +63,14 @@ public class InstructorClassGroupCourse {
     
     public void setLearningMaterial(LearningMaterial learningMaterial) {
         this.learningMaterial = learningMaterial;
+    }
+    
+    public String getSelectedLessons() {
+        return selectedLessons;
+    }
+    
+    public void setSelectedLessons(String selectedLessons) {
+        this.selectedLessons = selectedLessons;
     }
     
     public LocalDateTime getCreatedAt() {
