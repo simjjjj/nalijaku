@@ -1,0 +1,23 @@
+@echo off
+chcp 65001 > nul
+echo ========================================
+echo 운영 서버 데이터베이스 확인
+echo ========================================
+echo.
+
+REM TODO: SSH 별칭과 데이터베이스 정보를 환경에 맞게 수정하세요
+REM 주의: 비밀번호는 환경 변수나 별도 설정 파일에서 관리하세요
+
+echo === 1. 데이터베이스 목록 ===
+ssh YOUR_SSH_ALIAS "mysql -u YOUR_DB_USER -p'YOUR_DB_PASSWORD' -e 'SHOW DATABASES;' 2>/dev/null"
+
+echo.
+echo === 2. nallijaku_db 테이블 목록 ===
+ssh YOUR_SSH_ALIAS "mysql -u YOUR_DB_USER -p'YOUR_DB_PASSWORD' YOUR_DB_NAME -e 'SHOW TABLES;' 2>/dev/null"
+
+echo.
+echo === 3. user 테이블 구조 ===
+ssh YOUR_SSH_ALIAS "mysql -u YOUR_DB_USER -p'YOUR_DB_PASSWORD' YOUR_DB_NAME -e 'DESCRIBE user;' 2>/dev/null"
+
+echo.
+pause

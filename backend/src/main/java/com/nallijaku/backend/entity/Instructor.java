@@ -31,6 +31,10 @@ public class Instructor {
     @Column(nullable = false, length = 20)
     private String region;
     
+    @Size(max = 50, message = "카테고리는 50자 이하여야 합니다")
+    @Column(length = 50)
+    private String category;
+    
     @Size(max = 200, message = "부제목은 200자 이하여야 합니다")
     @Column(length = 200)
     private String subtitle;
@@ -63,6 +67,17 @@ public class Instructor {
     
     @Column(name = "is_featured", nullable = false)
     private Boolean isFeatured = false;
+    
+    @Column(name = "hourly_rate")
+    private Integer hourlyRate = 0;
+    
+    @Size(max = 50, message = "은행명은 50자 이하여야 합니다")
+    @Column(name = "bank_name", length = 50)
+    private String bankName;
+    
+    @Size(max = 50, message = "계좌번호는 50자 이하여야 합니다")
+    @Column(name = "account_number", length = 50)
+    private String accountNumber;
     
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -113,6 +128,14 @@ public class Instructor {
         this.region = region;
     }
     
+    public String getCategory() {
+        return category;
+    }
+    
+    public void setCategory(String category) {
+        this.category = category;
+    }
+    
     public String getSubtitle() {
         return subtitle;
     }
@@ -153,6 +176,14 @@ public class Instructor {
         this.isFeatured = isFeatured;
     }
     
+    public Integer getHourlyRate() {
+        return hourlyRate;
+    }
+    
+    public void setHourlyRate(Integer hourlyRate) {
+        this.hourlyRate = hourlyRate;
+    }
+    
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -191,5 +222,21 @@ public class Instructor {
     
     public void setAwards(String awards) {
         this.awards = awards;
+    }
+    
+    public String getBankName() {
+        return bankName;
+    }
+    
+    public void setBankName(String bankName) {
+        this.bankName = bankName;
+    }
+    
+    public String getAccountNumber() {
+        return accountNumber;
+    }
+    
+    public void setAccountNumber(String accountNumber) {
+        this.accountNumber = accountNumber;
     }
 }

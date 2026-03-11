@@ -1,10 +1,13 @@
 package com.nallijaku.backend.controller;
 
 import com.nallijaku.backend.dto.ApiResponse;
+import com.nallijaku.backend.dto.UserUpdateRequest;
+import com.nallijaku.backend.dto.UserResponse;
 import com.nallijaku.backend.entity.Role;
 import com.nallijaku.backend.entity.User;
 import com.nallijaku.backend.repository.UserRepository;
 import com.nallijaku.backend.security.UserPrincipal;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -235,6 +238,39 @@ public class UserController {
                     
                     return ResponseEntity.ok(
                         ApiResponse.<Void>success("비밀번호가 변경되었습니다.")
+                    );
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+    
+    /**
+     * 사용자 정보 수정 (연락처)
+     * PUT /api/users/{id}
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<UserResponse>> updateUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UserUpdateRequest request) {
+        
+        return userRepository.findById(id)
+                .map(user -> {
+                    // 연락처 업데이트
+                    if (request.getPhone() != null) {
+                        user.setPhone(request.getPhone());
+                    }
+                    
+                    User updatedUser = userRepository.save(user);
+                    
+                    UserResponse response = new UserResponse(
+                        updatedUser.getId(),
+                        updatedUser.getUsername(),
+                        updatedUser.getPhone(),
+                        updatedUser.getEmail(),
+                        updatedUser.getOrganization()
+                    );
+                    
+                    return ResponseEntity.ok(
+                        ApiResponse.success("사용자 정보가 수정되었습니다.", response)
                     );
                 })
                 .orElse(ResponseEntity.notFound().build());

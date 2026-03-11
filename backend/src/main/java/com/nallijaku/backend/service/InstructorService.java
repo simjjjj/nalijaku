@@ -71,7 +71,6 @@ public class InstructorService {
                 .map(this::toDetailResponse)
                 .collect(Collectors.toList());
     }
-    
     /**
      * Featured 강사 조회 (배너용)
      */
@@ -91,6 +90,41 @@ public class InstructorService {
     }
     
     /**
+     * userId로 강사 상세 정보 조회
+     */
+    public InstructorDetailResponse getInstructorByUserId(Long userId) {
+        Instructor instructor = instructorRepository.findByUserId(userId)
+                .orElse(null);
+        
+        // instructor가 없으면 기본 정보만 반환
+        if (instructor == null) {
+            InstructorDetailResponse response = new InstructorDetailResponse();
+            response.setId(null);
+            response.setName("강사");
+            response.setProfileDescription("");
+            response.setImageUrl(null);
+            return response;
+        }
+        
+        return toDetailResponse(instructor);
+    }
+    
+    /**
+     * 강사 계좌 정보 업데이트
+     */
+    @Transactional
+    public InstructorDetailResponse updateBankInfo(Long instructorId, String bankName, String accountNumber) {
+        Instructor instructor = instructorRepository.findById(instructorId)
+                .orElseThrow(() -> new InstructorNotFoundException(instructorId));
+        
+        instructor.setBankName(bankName);
+        instructor.setAccountNumber(accountNumber);
+        
+        Instructor updatedInstructor = instructorRepository.save(instructor);
+        return toDetailResponse(updatedInstructor);
+    }
+    
+    /**
      * Entity -> Response DTO 변환
      */
     private InstructorResponse toResponse(Instructor instructor) {
@@ -99,8 +133,12 @@ public class InstructorService {
                 instructor.getUserId(),
                 instructor.getName(),
                 instructor.getRegion(),
+                instructor.getCategory(),
                 instructor.getSubtitle(),
                 instructor.getImageUrl(),
+                instructor.getHourlyRate(),
+                instructor.getBankName(),
+                instructor.getAccountNumber(),
                 instructor.getIsFeatured()
         );
     }
@@ -114,6 +152,14 @@ public class InstructorService {
         System.out.println("DB에서 읽은 certificates: " + instructor.getCertificates());
         System.out.println("DB에서 읽은 experience: " + instructor.getExperience());
         System.out.println("DB에서 읽은 awards: " + instructor.getAwards());
+        
+        // User 정보 조회 (phone 정보를 위해)
+        String phone = null;
+        if (instructor.getUserId() != null) {
+            phone = userRepository.findById(instructor.getUserId())
+                    .map(User::getPhone)
+                    .orElse(null);
+        }
         
         List<InstructorDetailResponse.Education> education = parseJsonToList(
             instructor.getEducation(), 
@@ -142,8 +188,13 @@ public class InstructorService {
                 instructor.getUserId(),
                 instructor.getName(),
                 instructor.getRegion(),
+                instructor.getCategory(),
                 instructor.getSubtitle(),
                 instructor.getImageUrl(),
+                instructor.getHourlyRate(),
+                instructor.getBankName(),
+                instructor.getAccountNumber(),
+                phone,
                 instructor.getProfileDescription(),
                 instructor.getCurriculum(),
                 education,
@@ -195,8 +246,12 @@ public class InstructorService {
         Instructor instructor = new Instructor();
         instructor.setName(request.getName());
         instructor.setRegion(request.getRegion());
+        instructor.setCategory(request.getCategory());
         instructor.setSubtitle(request.getSubtitle());
         instructor.setImageUrl(imageUrl);
+        instructor.setHourlyRate(request.getHourlyRate() != null ? request.getHourlyRate() : 0);
+        instructor.setBankName(request.getBankName());
+        instructor.setAccountNumber(request.getAccountNumber());
         instructor.setProfileDescription(request.getProfileDescription());
         instructor.setCurriculum(request.getCurriculum());
         instructor.setEducation(request.getEducation());
@@ -278,7 +333,11 @@ public class InstructorService {
         // 정보 업데이트
         instructor.setName(request.getName());
         instructor.setRegion(request.getRegion());
+        instructor.setCategory(request.getCategory());
         instructor.setSubtitle(request.getSubtitle());
+        instructor.setHourlyRate(request.getHourlyRate() != null ? request.getHourlyRate() : 0);
+        instructor.setBankName(request.getBankName());
+        instructor.setAccountNumber(request.getAccountNumber());
         instructor.setProfileDescription(request.getProfileDescription());
         instructor.setCurriculum(request.getCurriculum());
         instructor.setEducation(request.getEducation());

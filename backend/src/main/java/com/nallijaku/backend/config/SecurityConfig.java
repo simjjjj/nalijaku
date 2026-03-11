@@ -60,7 +60,20 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configure(http))
+            .cors(cors -> cors.configurationSource(request -> {
+                org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
+                config.setAllowedOrigins(java.util.Arrays.asList(
+                    "https://nallijaku.com",
+                    "https://www.nallijaku.com",
+                    "https://api.nallijaku.com",
+                    "http://localhost:3000"
+                ));
+                config.setAllowedMethods(java.util.Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+                config.setAllowedHeaders(java.util.Arrays.asList("*"));
+                config.setAllowCredentials(true);
+                config.setMaxAge(3600L);
+                return config;
+            }))
             .csrf(csrf -> csrf.disable())
             .exceptionHandling(exception -> exception
                 .authenticationEntryPoint(unauthorizedHandler)
@@ -111,6 +124,21 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/instructors").permitAll()
                 .requestMatchers(HttpMethod.GET, "/instructors/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/instructors/user/*").permitAll()
+                
+                // 정산 관련 API - 인증 필요 (강사 본인 또는 ADMIN)
+                .requestMatchers(HttpMethod.GET, "/instructors/*/settlements").authenticated()
+                .requestMatchers(HttpMethod.GET, "/instructors/*/settlement-history").authenticated()
+                .requestMatchers(HttpMethod.GET, "/instructors/*/settlement-test").permitAll() // 테스트용
+                
+                // 출근 관리 API - 인증 필요 (강사 본인 또는 ADMIN)
+                .requestMatchers(HttpMethod.POST, "/instructors/*/attendance/check-in").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/instructors/*/attendance/check-out").authenticated()
+                .requestMatchers(HttpMethod.GET, "/instructors/*/attendance/history").authenticated()
+                
+                // Push 알림 API - 인증 필요
+                .requestMatchers(HttpMethod.POST, "/push-subscriptions").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/users/*/notification-settings").authenticated()
+                .requestMatchers(HttpMethod.POST, "/notifications/send").hasRole("ADMIN")
                 
                 // 강의 목록/상세 조회 - 공개
                 .requestMatchers(HttpMethod.GET, "/lessons").permitAll()

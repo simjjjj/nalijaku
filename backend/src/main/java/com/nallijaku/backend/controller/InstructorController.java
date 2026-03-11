@@ -1,6 +1,7 @@
 package com.nallijaku.backend.controller;
 
 import com.nallijaku.backend.dto.ApiResponse;
+import com.nallijaku.backend.dto.BankInfoUpdateRequest;
 import com.nallijaku.backend.dto.InstructorCreateRequest;
 import com.nallijaku.backend.dto.InstructorDetailResponse;
 import com.nallijaku.backend.dto.InstructorResponse;
@@ -89,15 +90,12 @@ public class InstructorController {
     }
     
     /**
-     * userId로 강사 정보 조회
-     * GET /api/instructors/user/{userId}
+     * userId로 강사 정보 조회 (출근부 앱용)
+     * GET /api/instructors/by-user/{userId}
      */
-    @GetMapping("/user/{userId}")
+    @GetMapping("/by-user/{userId}")
     public ResponseEntity<ApiResponse<InstructorDetailResponse>> getInstructorByUserId(@PathVariable Long userId) {
-        Instructor instructor = instructorRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("해당 사용자의 강사 정보를 찾을 수 없습니다."));
-        
-        InstructorDetailResponse response = instructorService.getInstructorDetail(instructor.getId());
+        InstructorDetailResponse response = instructorService.getInstructorByUserId(userId);
         return ResponseEntity.ok(ApiResponse.success("강사 정보 조회 성공", response));
     }
     
@@ -111,7 +109,14 @@ public class InstructorController {
         
         // userId로 instructor 찾기
         Instructor instructor = instructorRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("해당 사용자의 강사 정보를 찾을 수 없습니다. User ID: " + userId));
+                .orElse(null);
+        
+        // instructor가 없으면 빈 배열 반환 (강사 소개 페이지에 등록되지 않은 경우)
+        if (instructor == null) {
+            return ResponseEntity.ok(
+                ApiResponse.success("강의 목록 조회 성공 (강사 정보 없음)", new java.util.ArrayList<>())
+            );
+        }
         
         // 해당 instructor의 강의 그룹 목록 조회
         List<com.nallijaku.backend.entity.InstructorClassGroup> classGroups = 
@@ -190,6 +195,24 @@ public class InstructorController {
         
         InstructorDetailResponse instructor = instructorService.updateInstructor(id, request, image);
         return ResponseEntity.ok(ApiResponse.success("강사 정보가 수정되었습니다.", instructor));
+    }
+    
+    /**
+     * 강사 계좌 정보 변경 (출근부 앱용)
+     * PUT /api/instructors/{instructorId}/bank-info
+     */
+    @PutMapping("/{instructorId}/bank-info")
+    public ResponseEntity<ApiResponse<InstructorDetailResponse>> updateBankInfo(
+            @PathVariable Long instructorId,
+            @Valid @RequestBody BankInfoUpdateRequest request) {
+        
+        InstructorDetailResponse response = instructorService.updateBankInfo(
+            instructorId, 
+            request.getBankName(), 
+            request.getAccountNumber()
+        );
+        
+        return ResponseEntity.ok(ApiResponse.success("계좌 정보가 변경되었습니다.", response));
     }
     
     /**
@@ -544,6 +567,37 @@ public class InstructorController {
             );
         }
         
+        // 시간 유효성 검사
+        java.time.LocalTime startTime = null;
+        java.time.LocalTime endTime = null;
+        
+        try {
+            startTime = java.time.LocalTime.parse(request.getStartTime());
+            endTime = java.time.LocalTime.parse(request.getEndTime());
+            
+            if (!endTime.isAfter(startTime)) {
+                return ResponseEntity.badRequest().body(
+                    ApiResponse.error("종료 시간은 시작 시간보다 이후여야 합니다.")
+                );
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error("시간 형식이 올바르지 않습니다. (HH:mm 형식 사용)")
+            );
+        }
+        
+        // 요일 유효성 검사
+        List<String> validDays = List.of("월", "화", "수", "목", "금", "토", "일");
+        List<String> invalidDays = request.getDayOfWeek().stream()
+            .filter(day -> !validDays.contains(day))
+            .collect(Collectors.toList());
+        
+        if (!invalidDays.isEmpty()) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error("유효하지 않은 요일이 포함되어 있습니다: " + String.join(", ", invalidDays))
+            );
+        }
+        
         // 강의 그룹 생성
         com.nallijaku.backend.entity.InstructorClassGroup classGroup = 
             new com.nallijaku.backend.entity.InstructorClassGroup(
@@ -553,6 +607,25 @@ public class InstructorController {
                 request.getStartDate(),
                 request.getEndDate()
             );
+        
+        // 요일 및 시간 정보 설정
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            classGroup.setDayOfWeek(mapper.writeValueAsString(request.getDayOfWeek()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error("요일 정보 처리 중 오류가 발생했습니다.")
+            );
+        }
+        
+        classGroup.setStartTime(startTime);
+        classGroup.setEndTime(endTime);
+        
+        // 위치 정보 설정
+        classGroup.setLocationName(request.getLocationName());
+        classGroup.setLatitude(request.getLatitude());
+        classGroup.setLongitude(request.getLongitude());
+        classGroup.setAddress(request.getAddress());
         
         // courseDetails를 Map으로 변환 (materialId -> contentIds)
         Map<Long, List<Long>> selectedLessonsMap = new HashMap<>();

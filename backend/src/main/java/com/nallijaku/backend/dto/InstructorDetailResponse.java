@@ -10,8 +10,13 @@ public class InstructorDetailResponse {
     private Long userId;
     private String name;
     private String region;
+    private String category;
     private String subtitle;
     private String imageUrl;
+    private Integer hourlyRate;
+    private String bankName;
+    private String accountNumber;
+    private String phone;
     private String profileDescription;
     private String curriculum;
     private List<Education> education;
@@ -128,16 +133,22 @@ public class InstructorDetailResponse {
     public InstructorDetailResponse() {}
     
     // 생성자
-    public InstructorDetailResponse(Long id, Long userId, String name, String region, String subtitle, 
-                                   String imageUrl, String profileDescription, String curriculum,
+    public InstructorDetailResponse(Long id, Long userId, String name, String region, String category, String subtitle, 
+                                   String imageUrl, Integer hourlyRate, String bankName, String accountNumber,
+                                   String phone, String profileDescription, String curriculum,
                                    List<Education> education, List<Certificate> certificates,
                                    List<Experience> experience, List<Award> awards, Boolean isFeatured) {
         this.id = id;
         this.userId = userId;
         this.name = name;
         this.region = region;
+        this.category = category;
         this.subtitle = subtitle;
         this.imageUrl = imageUrl;
+        this.hourlyRate = hourlyRate;
+        this.bankName = bankName;
+        this.accountNumber = accountNumber;
+        this.phone = phone;
         this.profileDescription = profileDescription;
         this.curriculum = curriculum;
         this.education = education;
@@ -180,6 +191,14 @@ public class InstructorDetailResponse {
         this.region = region;
     }
     
+    public String getCategory() {
+        return category;
+    }
+    
+    public void setCategory(String category) {
+        this.category = category;
+    }
+    
     public String getSubtitle() {
         return subtitle;
     }
@@ -194,6 +213,14 @@ public class InstructorDetailResponse {
     
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+    
+    public Integer getHourlyRate() {
+        return hourlyRate;
+    }
+    
+    public void setHourlyRate(Integer hourlyRate) {
+        this.hourlyRate = hourlyRate;
     }
     
     public String getProfileDescription() {
@@ -250,5 +277,29 @@ public class InstructorDetailResponse {
     
     public void setIsFeatured(Boolean isFeatured) {
         this.isFeatured = isFeatured;
+    }
+    
+    public String getBankName() {
+        return bankName;
+    }
+    
+    public void setBankName(String bankName) {
+        this.bankName = bankName;
+    }
+    
+    public String getAccountNumber() {
+        return accountNumber;
+    }
+    
+    public void setAccountNumber(String accountNumber) {
+        this.accountNumber = accountNumber;
+    }
+    
+    public String getPhone() {
+        return phone;
+    }
+    
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 }

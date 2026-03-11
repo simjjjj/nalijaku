@@ -46,6 +46,27 @@ public class InstructorClassGroup {
     @Column(name = "announcement", columnDefinition = "TEXT")
     private String announcement;
     
+    @Column(name = "day_of_week", columnDefinition = "JSON")
+    private String dayOfWeek; // JSON 배열 형태로 저장: ["월", "수", "금"]
+    
+    @Column(name = "start_time")
+    private java.time.LocalTime startTime;
+    
+    @Column(name = "end_time")
+    private java.time.LocalTime endTime;
+    
+    @Column(name = "location_name")
+    private String locationName;
+    
+    @Column(name = "latitude")
+    private Double latitude;
+    
+    @Column(name = "longitude")
+    private Double longitude;
+    
+    @Column(name = "address", length = 500)
+    private String address;
+    
     @OneToMany(mappedBy = "classGroup", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InstructorClassGroupCourse> courses = new ArrayList<>();
     
@@ -142,6 +163,62 @@ public class InstructorClassGroup {
     
     public void setAnnouncement(String announcement) {
         this.announcement = announcement;
+    }
+    
+    public String getDayOfWeek() {
+        return dayOfWeek;
+    }
+    
+    public void setDayOfWeek(String dayOfWeek) {
+        this.dayOfWeek = dayOfWeek;
+    }
+    
+    public java.time.LocalTime getStartTime() {
+        return startTime;
+    }
+    
+    public void setStartTime(java.time.LocalTime startTime) {
+        this.startTime = startTime;
+    }
+    
+    public java.time.LocalTime getEndTime() {
+        return endTime;
+    }
+    
+    public void setEndTime(java.time.LocalTime endTime) {
+        this.endTime = endTime;
+    }
+    
+    public String getLocationName() {
+        return locationName;
+    }
+    
+    public void setLocationName(String locationName) {
+        this.locationName = locationName;
+    }
+    
+    public Double getLatitude() {
+        return latitude;
+    }
+    
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+    
+    public Double getLongitude() {
+        return longitude;
+    }
+    
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
+    }
+    
+    public String getAddress() {
+        return address;
+    }
+    
+    public void setAddress(String address) {
+        this.address = address;
     }
     
     public List<InstructorClassGroupCourse> getCourses() {

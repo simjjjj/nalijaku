@@ -21,6 +21,13 @@ public class ClassGroupResponse {
     private String status;
     private String classLink;
     private String announcement;
+    private List<String> dayOfWeek; // ["월", "수", "금"]
+    private String startTime; // "14:00"
+    private String endTime; // "16:00"
+    private String locationName; // 위치명
+    private Double latitude; // 위도
+    private Double longitude; // 경도
+    private String address; // 주소
     private Integer courseCount;
     private List<LearningMaterialResponse> courses;
     private LocalDateTime createdAt;
@@ -36,6 +43,32 @@ public class ClassGroupResponse {
         this.status = classGroup.getStatus();
         this.classLink = classGroup.getClassLink();
         this.announcement = classGroup.getAnnouncement();
+        
+        // dayOfWeek JSON 파싱
+        if (classGroup.getDayOfWeek() != null) {
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                this.dayOfWeek = mapper.readValue(classGroup.getDayOfWeek(), 
+                    new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
+            } catch (Exception e) {
+                this.dayOfWeek = new java.util.ArrayList<>();
+            }
+        }
+        
+        // 시간 정보
+        if (classGroup.getStartTime() != null) {
+            this.startTime = classGroup.getStartTime().toString();
+        }
+        if (classGroup.getEndTime() != null) {
+            this.endTime = classGroup.getEndTime().toString();
+        }
+        
+        // 위치 정보
+        this.locationName = classGroup.getLocationName();
+        this.latitude = classGroup.getLatitude();
+        this.longitude = classGroup.getLongitude();
+        this.address = classGroup.getAddress();
+        
         this.courseCount = classGroup.getCourses().size();
         this.courses = classGroup.getCourses().stream()
             .map(c -> new LearningMaterialResponse(c.getLearningMaterial()))
@@ -115,6 +148,62 @@ public class ClassGroupResponse {
     
     public void setAnnouncement(String announcement) {
         this.announcement = announcement;
+    }
+    
+    public List<String> getDayOfWeek() {
+        return dayOfWeek;
+    }
+    
+    public void setDayOfWeek(List<String> dayOfWeek) {
+        this.dayOfWeek = dayOfWeek;
+    }
+    
+    public String getStartTime() {
+        return startTime;
+    }
+    
+    public void setStartTime(String startTime) {
+        this.startTime = startTime;
+    }
+    
+    public String getEndTime() {
+        return endTime;
+    }
+    
+    public void setEndTime(String endTime) {
+        this.endTime = endTime;
+    }
+    
+    public String getLocationName() {
+        return locationName;
+    }
+    
+    public void setLocationName(String locationName) {
+        this.locationName = locationName;
+    }
+    
+    public Double getLatitude() {
+        return latitude;
+    }
+    
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+    
+    public Double getLongitude() {
+        return longitude;
+    }
+    
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
+    }
+    
+    public String getAddress() {
+        return address;
+    }
+    
+    public void setAddress(String address) {
+        this.address = address;
     }
     
     public Integer getCourseCount() {

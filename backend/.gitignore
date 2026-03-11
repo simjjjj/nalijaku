@@ -65,27 +65,50 @@ log/
 *~
 
 # ===== 환경 설정 (보안) =====
-# 실제 운영 환경 설정 파일들
-application-prod-real.yml
-application-secret.yml
+# 환경 변수 파일
 *.env
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
-# 데이터베이스 설정 (민감 정보)
-application-db-prod.yml
+# 민감한 설정 파일 (실제 운영 환경)
+application-prod.yml
+application-dev.yml
+application-*.yml
+!application.yml
+!application-local.yml
 
-# JWT 시크릿 키
-jwt-secret.txt
+# SSH 키 및 인증서
 *.key
 *.pem
-!deploy/*.pem   # deploy 폴더 안에 배포용 pem 키는 허용
+*.ppk
+*.crt
+*.cer
+*.p12
+*.pfx
+id_rsa*
+*.pub
+
+# JWT 시크릿
+jwt-secret.txt
+secret.txt
+
+# 데이터베이스 백업
+*.sql.gz
+*.sql.zip
+backup/
+*.dump
 
 # ===== 업로드 파일 =====
+# 사용자 업로드 파일 (보안상 중요)
 uploads/
 files/
 static/uploads/
+temp/
+tmp/
+
+# 특정 업로드 폴더 제외
+!uploads/.gitkeep
 
 # ===== 캐시 =====
 .cache/
@@ -102,22 +125,34 @@ coverage/
 .gradle/
 build/
 
-# ===== 개발 도구 =====
+# ===== 프로젝트별 제외 =====
+# 배포 스크립트 (민감한 정보 포함 - IP, SSH 키, DB 비밀번호)
+deploy/
+scripts/
+
+# 테스트 데이터 (실제 운영 데이터 포함 가능)
+test-settlement-data.sql
+
+# 문서 (MD 파일 전체 제외)
+architecture/
+performance/
+gemini/
+docs/
+**/*.md
+!src/main/resources/db/migration/README.md
+
+# 서버 설정 파일
+nginx-default.conf
+nginx-upload.conf
+nallijaku.service
+*.service
+
 # 개발 중 생성되는 임시 파일들
 *.orig
 *.rej
 *.bak
 
-# ===== 프로젝트별 제외 =====
-# 개발 문서 및 불필요한 폴더
-architecture/
-performance/
-gemini/
-scripts/
-docs/
-deploy/
-nginx-default.conf
-nallijaku.service
+
 
 # ===== 허용할 파일들 =====
 # Maven Wrapper는 포함
@@ -125,12 +160,13 @@ nallijaku.service
 !mvnw
 !mvnw.cmd
 
-# 기본 설정 파일들은 포함
+# 기본 설정 파일들은 포함 (민감 정보 없는 것만)
 !src/main/resources/application.yml
 !src/main/resources/application-local.yml
-!src/main/resources/application-dev.yml
-!src/main/resources/application-test.yml
 
-# 스키마 파일은 포함
+# 스키마 파일은 포함 (초기 데이터 제외)
 !src/main/resources/schema.sql
-!src/main/resources/data.sql
+
+# README 파일들
+!README.md
+!**/README.md

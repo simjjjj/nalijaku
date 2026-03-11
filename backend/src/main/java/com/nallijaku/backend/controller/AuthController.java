@@ -76,6 +76,29 @@ public class AuthController {
     }
 
     /**
+     * 강사 로그인 (출근부 앱용)
+     * POST /api/auth/teacher-login
+     */
+    @PostMapping("/teacher-login")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> teacherLogin(@Valid @RequestBody LoginRequest loginRequest) {
+        try {
+            Map<String, Object> loginData = authService.login(loginRequest);
+            
+            return ResponseEntity.ok(
+                ApiResponse.success("로그인 성공", loginData)
+            );
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(
+                ApiResponse.error(e.getMessage())
+            );
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                ApiResponse.error("로그인 중 오류가 발생했습니다: " + e.getMessage())
+            );
+        }
+    }
+
+    /**
      * 로그아웃
      * POST /api/auth/logout
      */

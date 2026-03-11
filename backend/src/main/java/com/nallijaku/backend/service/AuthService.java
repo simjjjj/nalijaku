@@ -138,6 +138,7 @@ public class AuthService {
         userInfo.put("id", user.getId());
         userInfo.put("username", user.getUsername());
         userInfo.put("email", user.getEmail());
+        userInfo.put("phone", user.getPhone());
         userInfo.put("organization", user.getOrganization());
         userInfo.put("role", user.getRole().name());
         userInfo.put("roleDescription", user.getRole().getDescription());

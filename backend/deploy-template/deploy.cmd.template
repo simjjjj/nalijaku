@@ -1,0 +1,49 @@
+@echo off
+chcp 65001 > nul
+echo ========================================
+echo 날리자쿠 백엔드 배포 스크립트
+echo ========================================
+
+cd /d "%~dp0.."
+
+echo.
+echo [1/4] 빌드 중...
+call mvnw.cmd clean package -DskipTests
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] 빌드 실패!
+    pause
+    exit /b 1
+)
+
+echo.
+echo [2/4] 서버로 업로드 중...
+REM TODO: SSH 키 경로와 서버 정보를 환경에 맞게 수정하세요
+scp -i "YOUR_SSH_KEY_PATH" target\backend-0.0.1-SNAPSHOT.jar YOUR_USER@YOUR_SERVER_IP:/home/YOUR_USER/
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] 업로드 실패!
+    pause
+    exit /b 1
+)
+
+echo.
+echo [3/4] 서버에 배포 중...
+ssh -i "YOUR_SSH_KEY_PATH" YOUR_USER@YOUR_SERVER_IP "sudo mv /home/YOUR_USER/backend-0.0.1-SNAPSHOT.jar /opt/nallijaku/app.jar && sudo systemctl restart nallijaku"
+
+if %ERRORLEVEL% NEQ 0 (
+    echo [ERROR] 배포 실패!
+    pause
+    exit /b 1
+)
+
+echo.
+echo [4/4] 배포 완료! 상태 확인 중... 
+timeout /t 3 /nobreak > nul
+ssh -i "YOUR_SSH_KEY_PATH" YOUR_USER@YOUR_SERVER_IP "sudo systemctl status nallijaku --no-pager"
+
+echo.
+echo ========================================
+echo 배포 완료!
+echo API: https://YOUR_DOMAIN/api/health
+echo ========================================
+pause

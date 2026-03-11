@@ -26,6 +26,20 @@ public class ClassGroupRequest {
     @NotNull(message = "종료일은 필수입니다")
     private LocalDate endDate;
     
+    @NotEmpty(message = "강의 요일을 선택해주세요")
+    private List<String> dayOfWeek; // ["월", "수", "금"]
+    
+    @NotNull(message = "강의 시작 시간은 필수입니다")
+    private String startTime; // "14:00"
+    
+    @NotNull(message = "강의 종료 시간은 필수입니다")
+    private String endTime; // "16:00"
+    
+    private String locationName; // 위치명
+    private Double latitude; // 위도
+    private Double longitude; // 경도
+    private String address; // 주소
+    
     @NotEmpty(message = "최소 1개 이상의 강의를 선택해야 합니다")
     private List<Long> materialIds;
     
@@ -92,6 +106,62 @@ public class ClassGroupRequest {
     
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+    
+    public List<String> getDayOfWeek() {
+        return dayOfWeek;
+    }
+    
+    public void setDayOfWeek(List<String> dayOfWeek) {
+        this.dayOfWeek = dayOfWeek;
+    }
+    
+    public String getStartTime() {
+        return startTime;
+    }
+    
+    public void setStartTime(String startTime) {
+        this.startTime = startTime;
+    }
+    
+    public String getEndTime() {
+        return endTime;
+    }
+    
+    public void setEndTime(String endTime) {
+        this.endTime = endTime;
+    }
+    
+    public String getLocationName() {
+        return locationName;
+    }
+    
+    public void setLocationName(String locationName) {
+        this.locationName = locationName;
+    }
+    
+    public Double getLatitude() {
+        return latitude;
+    }
+    
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+    
+    public Double getLongitude() {
+        return longitude;
+    }
+    
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
+    }
+    
+    public String getAddress() {
+        return address;
+    }
+    
+    public void setAddress(String address) {
+        this.address = address;
     }
     
     public List<Long> getMaterialIds() {
